@@ -1,30 +1,21 @@
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { MagneticButton } from '../components/MagneticButton';
 import { OrbitalSun } from '../components/OrbitalSun';
 
 interface HomePageProps {
   mode: 'light' | 'dark';
-  hasSession: boolean;
-  query: string;
-  onQueryChange: (value: string) => void;
   onNavigateArchive: () => void;
   onOpenUploadOrAuth: () => void;
 }
 
 export function HomePage({
   mode,
-  hasSession,
-  query,
-  onQueryChange,
   onNavigateArchive,
   onOpenUploadOrAuth,
 }: HomePageProps) {
   const pageRef = useRef<HTMLElement | null>(null);
-  const searchWrapRef = useRef<HTMLDivElement | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
 
   useGSAP(
     () => {
@@ -40,16 +31,6 @@ export function HomePage({
     },
     { scope: pageRef }
   );
-
-  useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node) && !query.trim()) {
-        setSearchOpen(false);
-      }
-    };
-    document.addEventListener('click', handleOutside);
-    return () => document.removeEventListener('click', handleOutside);
-  }, [query]);
 
   return (
     <section ref={pageRef} className="hero-section">
@@ -71,51 +52,7 @@ export function HomePage({
               <MagneticButton solid onClick={onNavigateArchive}>
                 Browse Archive [ → ]
               </MagneticButton>
-              <MagneticButton onClick={onOpenUploadOrAuth}>
-                {hasSession ? 'Upload PYQ / Notes' : 'Upload PYQ / Notes'}
-              </MagneticButton>
-              <div
-                ref={searchWrapRef}
-                className={`search-wrap ${searchOpen ? 'is-open' : ''}`.trim()}
-              >
-                <button
-                  type="button"
-                  className="search-trigger"
-                  aria-label="Search archive"
-                  onClick={() => {
-                    setSearchOpen(true);
-                    searchInputRef.current?.focus();
-                  }}
-                >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden="true"
-                  >
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m20 20-3.5-3.5" />
-                  </svg>
-                  <span>Search</span>
-                </button>
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  className="search-input"
-                  placeholder="Press Enter to search..."
-                  aria-label="Search papers and redirect to archive"
-                  value={query}
-                  onChange={(e) => onQueryChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      onNavigateArchive();
-                    }
-                  }}
-                />
-              </div>
+              <MagneticButton onClick={onOpenUploadOrAuth}>Upload PYQ / Notes</MagneticButton>
             </div>
           </div>
 

@@ -82,9 +82,9 @@ export function OrbitalSun({ mode }: OrbitalSunProps) {
       const boost = pointer.active ? 1.35 : 1;
       const pullX = pointer.active ? pointer.x * 16 : 0;
       const pullY = pointer.active ? pointer.y * 16 : 0;
-      const sunGroup = svg.querySelector('.orbital-sun-group');
-      if (sunGroup) {
-        sunGroup.setAttribute('transform', `translate(${pullX.toFixed(1)}, ${pullY.toFixed(1)})`);
+      const systemGroup = svg.querySelector('.orbital-system-group');
+      if (systemGroup) {
+        systemGroup.setAttribute('transform', `translate(${pullX.toFixed(1)}, ${pullY.toFixed(1)})`);
       }
 
       ORBIT_SPECS.forEach((spec, idx) => {
@@ -165,20 +165,20 @@ export function OrbitalSun({ mode }: OrbitalSunProps) {
           </linearGradient>
         </defs>
 
-        {RING_RADII.map((r, idx) => (
-          <circle
-            key={r}
-            cx={CENTER}
-            cy={CENTER}
-            r={r}
-            fill="none"
-            stroke={isDark ? 'rgba(107, 159, 212, 0.24)' : 'rgba(107, 42, 17, 0.2)'}
-            strokeWidth="1"
-            strokeDasharray={idx % 2 === 1 ? '4 6' : undefined}
-          />
-        ))}
+        <g className="orbital-system-group">
+          {RING_RADII.map((r, idx) => (
+            <circle
+              key={r}
+              cx={CENTER}
+              cy={CENTER}
+              r={r}
+              fill="none"
+              stroke={isDark ? 'rgba(107, 159, 212, 0.24)' : 'rgba(107, 42, 17, 0.2)'}
+              strokeWidth="1"
+              strokeDasharray={idx % 2 === 1 ? '4 6' : undefined}
+            />
+          ))}
 
-        <g className="orbital-sun-group">
           <circle cx={CENTER} cy={CENTER} r={116} fill="url(#sun-corona)" />
 
           <circle
@@ -202,49 +202,49 @@ export function OrbitalSun({ mode }: OrbitalSunProps) {
           >
             SGSITS
           </text>
-        </g>
 
-        {ORBIT_SPECS.map((spec, idx) => (
-          <g key={spec.id}>
-            <path
-              ref={(el) => {
-                trailPathRefs.current[idx] = el;
-              }}
-              fill="none"
-              stroke={isDark ? '#6b9fd4' : '#9c431c'}
-              strokeOpacity="0.55"
-              strokeWidth={Math.max(2, spec.size * 0.55)}
-              strokeLinecap="round"
-            />
-            <g
-              ref={(el) => {
-                nodeGroupRefs.current[idx] = el;
-              }}
-            >
-              <circle
-                r={spec.size * 1.9}
-                fill={isDark ? 'rgba(107, 159, 212, 0.2)' : 'rgba(107, 42, 17, 0.14)'}
+          {ORBIT_SPECS.map((spec, idx) => (
+            <g key={spec.id}>
+              <path
+                ref={(el) => {
+                  trailPathRefs.current[idx] = el;
+                }}
+                fill="none"
+                stroke={isDark ? '#6b9fd4' : '#9c431c'}
+                strokeOpacity="0.55"
+                strokeWidth={Math.max(2, spec.size * 0.55)}
+                strokeLinecap="round"
               />
-              <circle
-                r={spec.size}
-                fill={isDark ? '#e8f1fb' : '#fffdf8'}
-                stroke={isDark ? '#6b9fd4' : '#6b2a11'}
-                strokeWidth="1.7"
-              />
-              <text
-                x={spec.size + 6}
-                y={3}
-                fontSize="9.5"
-                fontWeight="500"
-                letterSpacing="0.08em"
-                fontFamily="var(--font-geist-mono)"
-                fill={isDark ? '#c8d4e0' : '#6b2a11'}
+              <g
+                ref={(el) => {
+                  nodeGroupRefs.current[idx] = el;
+                }}
               >
-                {spec.label}
-              </text>
+                <circle
+                  r={spec.size * 1.9}
+                  fill={isDark ? 'rgba(107, 159, 212, 0.2)' : 'rgba(107, 42, 17, 0.14)'}
+                />
+                <circle
+                  r={spec.size}
+                  fill={isDark ? '#e8f1fb' : '#fffdf8'}
+                  stroke={isDark ? '#6b9fd4' : '#6b2a11'}
+                  strokeWidth="1.7"
+                />
+                <text
+                  x={spec.size + 6}
+                  y={3}
+                  fontSize="9.5"
+                  fontWeight="500"
+                  letterSpacing="0.08em"
+                  fontFamily="var(--font-geist-mono)"
+                  fill={isDark ? '#c8d4e0' : '#6b2a11'}
+                >
+                  {spec.label}
+                </text>
+              </g>
             </g>
-          </g>
-        ))}
+          ))}
+        </g>
       </svg>
 
       <div className="orbital-caption text-label tabular-nums">

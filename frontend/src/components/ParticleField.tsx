@@ -1,3 +1,5 @@
+import { useGSAP } from '@gsap/react';
+import gsap from 'gsap';
 import { useEffect, useRef, useState } from 'react';
 
 interface ParticleNode {
@@ -10,13 +12,27 @@ interface ParticleNode {
 
 interface ParticleFieldProps {
   gridMode: 'none' | 'grid' | 'grid45';
+  routeKey: string;
 }
 
-export function ParticleField({ gridMode }: ParticleFieldProps) {
+export function ParticleField({ gridMode, routeKey }: ParticleFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const gridModeRef = useRef(gridMode);
   gridModeRef.current = gridMode;
   const [telemetry, setTelemetry] = useState('60 FPS · NODES 44/44');
+
+  useGSAP(
+    () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!canvasRef.current) return;
+      gsap.fromTo(
+        canvasRef.current,
+        { opacity: 0.25, scale: 1.03 },
+        { opacity: 1, scale: 1, duration: 0.46, ease: 'back.out(1.4)', clearProps: 'transform,opacity' }
+      );
+    },
+    { dependencies: [routeKey] }
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;

@@ -164,23 +164,25 @@ export function Navbar({
         </div>
       </div>
 
-      <div className="branch-bar" role="navigation" aria-label="Branch archive pages">
-        <div className="branch-bar-inner">
-          {DEPARTMENTS.map((d) => {
-            const active = route.page === 'archive' && route.dept === d;
-            return (
-              <button
-                key={d}
-                type="button"
-                className={`branch-link ${active ? 'is-active' : ''}`.trim()}
-                onClick={() => onNavigateArchive(d)}
-              >
-                {d}
-              </button>
-            );
-          })}
+      {route.page !== 'home' && (
+        <div className="branch-bar" role="navigation" aria-label="Branch archive pages">
+          <div className="branch-bar-inner">
+            {DEPARTMENTS.map((d) => {
+              const active = route.page === 'archive' && route.dept === d;
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  className={`branch-link ${active ? 'is-active' : ''}`.trim()}
+                  onClick={() => onNavigateArchive(d)}
+                >
+                  {d}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </header>
   );
 }

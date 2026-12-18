@@ -211,7 +211,7 @@ export function App() {
 
   return (
     <div>
-      <ParticleField gridMode={gridMode} />
+      <ParticleField gridMode={gridMode} routeKey={routeKey} />
 
       <Navbar
         mode={mode}
@@ -228,13 +228,14 @@ export function App() {
         onSignOut={() => void handleSignOut()}
       />
 
-      <main ref={pageStageRef} id="top" className="page-stage">
+      <main
+        ref={pageStageRef}
+        id="top"
+        className={`page-stage ${route.page === 'home' ? 'is-home' : ''}`.trim()}
+      >
         {route.page === 'home' && (
           <HomePage
             mode={mode}
-            hasSession={Boolean(session)}
-            query={query}
-            onQueryChange={setQuery}
             onNavigateArchive={() => navigateArchive('ALL')}
             onOpenUploadOrAuth={() => (session ? setUploadModalOpen(true) : setAuthModalOpen(true))}
           />

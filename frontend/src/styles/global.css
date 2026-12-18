@@ -1298,8 +1298,12 @@ button:disabled {
   padding-top: 112px;
 }
 
+.page-stage.is-home {
+  padding-top: 76px;
+}
+
 .hero-section {
-  min-height: calc(100svh - 112px);
+  min-height: calc(100svh - 76px);
   padding: 2.5rem clamp(1.25rem, 4vw, 3rem) 3.5rem;
 }
 
