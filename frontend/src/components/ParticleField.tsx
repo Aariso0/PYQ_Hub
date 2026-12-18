@@ -38,8 +38,13 @@ export function ParticleField() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
+    const handleResize = () => {
+      resize();
+      drawFrame(performance.now());
+    };
+
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', handleResize);
 
     const onPointerMove = (e: PointerEvent) => {
       pointer.x = e.clientX;
@@ -238,7 +243,7 @@ export function ParticleField() {
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', handleResize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
     };
