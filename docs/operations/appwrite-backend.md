@@ -34,7 +34,7 @@ Authoritative record of the provisioned Appwrite infrastructure, the guard funct
 | Key | Scopes | Storage |
 |---|---|---|
 | `pyq-hub-guard-key` | `users.read`, `users.write`, `sessions.read`, `sessions.write`, `databases.read`, `databases.write` | Secret value stored as function variable `PYQ_GUARD_API_KEY` (secret). Never committed. |
-| Provisioning key (created by the maintainer in the Console) | `collections.read`, `collections.write`, `attributes.read`, `attributes.write`, `indexes.read`, `indexes.write`, `databases.read`, `documents.read`, `documents.write` | GitHub repository secret `APPWRITE_PROVISION_API_KEY`, consumed only by the provisioning workflow. Delete from Appwrite after provisioning is complete. |
+| Provisioning key (created by the maintainer in the Console) | **Required:** `collections.write`, `attributes.write`, `indexes.write`, `documents.write`. **Optional (audit + clean skip reporting):** `collections.read`, `attributes.read`, `indexes.read`, `databases.read`, `documents.read` | GitHub repository secret `APPWRITE_PROVISION_API_KEY`, consumed only by the provisioning workflow. Delete from Appwrite after provisioning is complete. |
 
 The MCP/OAuth connection used during setup cannot create or modify API keys, and its JWT lacks schema scopes; keys must be created in the Console (or by an existing key holder) and handed off as secrets.
 
@@ -44,6 +44,7 @@ The MCP/OAuth connection used during setup cannot create or modify API keys, and
 - Workflow: [`.github/workflows/provision-backend.yml`](../../.github/workflows/provision-backend.yml) — manual `workflow_dispatch` only; endpoint/project ID fall back to the values in the table above.
 - `--check` flag performs a read-only audit of missing collections, attributes, and indexes.
 - The script creates both collections with `read("any")` + `create("label:sgsits")` permissions and document-level security enabled, then all attributes and indexes, then runs a create/delete smoke-test document in `resources`.
+- Read scopes are optional: existence checks are best-effort, "already exists" conflicts are treated as skips, and the smoke test downgrades to a warning when document scopes are missing. Only the four write scopes are required for a successful run.
 - Expected warning: the `idx_created` index on `$createdAt` is rejected because system attributes cannot be indexed. The script logs it as a warning and continues. The frontend sorts by `$createdAt` without an index, which is acceptable at college-archive scale.
 - Attribute creation is polled until all keys exist before indexes are created.
 

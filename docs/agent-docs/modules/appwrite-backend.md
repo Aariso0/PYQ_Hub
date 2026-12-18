@@ -40,10 +40,10 @@ Errors are caught at the top level, logged via `error()`, and returned as `{ ok:
 ## Provisioning Script Contract
 
 - Env: `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY` (required), `APPWRITE_DATABASE_ID` (default `pyq_hub_db`).
-- Idempotent: GET-list before each POST; skips existing resources by key.
-- Attributes are polled (15 rounds × 2s) until all keys exist before index creation.
+- Idempotent and permission-tolerant: GET-lists before each POST when read scopes allow; `401`/`403` on a list downgrades to "unknown" (no pre-skip); `409`/"already exists" on a create is treated as a skip. Required key scopes: `collections.write`, `attributes.write`, `indexes.write`, `documents.write`.
+- Attributes are polled (15 rounds × 2s) until all keys exist before index creation; without read scopes it settles for 3s blindly instead. Index creation retries once after 3s.
 - `idx_created` on `$createdAt` is expected to fail (system attributes cannot be indexed); logged as a warning, non-fatal.
-- Smoke test: fixed-ID document `provision-smoke-test` in `resources`, deleted after creation.
+- Smoke test: fixed-ID document `provision-smoke-test` in `resources`, deleted after creation; permission failures downgrade it to a warning.
 - Exit codes: 0 success, 1 missing env, missing database, or fatal failure.
 - Consumed by `.github/workflows/provision-backend.yml` (`workflow_dispatch`) via secret `APPWRITE_PROVISION_API_KEY`.
 
