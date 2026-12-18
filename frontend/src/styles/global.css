@@ -955,13 +955,11 @@ button:disabled {
   font-weight: 500;
   overflow: hidden;
   transition:
-    min-width 300ms var(--ease-enter),
     background-color 200ms var(--ease-exit),
     color 200ms var(--ease-exit);
 }
 
 .progress-btn.is-loading {
-  min-width: 138px;
   background: var(--chip);
   color: var(--fg-100);
   border: 1px solid var(--line-20);

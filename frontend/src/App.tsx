@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { ActiveRoute, Navbar } from './components/Navbar';
 import { ParticleField } from './components/ParticleField';
-import { PreviewModal } from './components/PreviewModal';
+
 import { UploadModal } from './components/UploadModal';
 import { AboutPage } from './pages/AboutPage';
 import { ArchivePage } from './pages/ArchivePage';
@@ -51,7 +51,7 @@ export function App() {
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
-  const [previewItem, setPreviewItem] = useState<ResourceItem | null>(null);
+
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = (message: string) => {
@@ -188,6 +188,20 @@ export function App() {
     await resourceService.downloadResource(item, onProgress);
   };
 
+  const handlePreview = (item: ResourceItem) => {
+    const url = resourceService.getPreviewUrl(item);
+    if (url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (item.demoContent) {
+      const blob = new Blob([item.demoContent], { type: item.mimeType || 'text/markdown' });
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+    }
+  };
+
   const handleSignOut = async () => {
     await resourceService.signOut();
     setSession(null);
@@ -248,7 +262,7 @@ export function App() {
             onOpenUploadOrAuth={() => (session ? setUploadModalOpen(true) : setAuthModalOpen(true))}
             onVote={handleVote}
             onDownload={handleDownload}
-            onPreview={setPreviewItem}
+            onPreview={handlePreview}
             onDelete={handleDelete}
             onResetBranch={() => navigateArchive('ALL')}
           />
@@ -285,12 +299,6 @@ export function App() {
         open={uploadModalOpen}
         onClose={() => setUploadModalOpen(false)}
         onSubmit={handleUpload}
-      />
-
-      <PreviewModal
-        item={previewItem}
-        onClose={() => setPreviewItem(null)}
-        onDownload={(item) => handleDownload(item)}
       />
 
       {toast && (

@@ -20,4 +20,4 @@
 - `ThemeToggle` (`frontend/src/components/ThemeToggle.tsx`): Toggle squash + `document.startViewTransition` circular reveal.
 - `TabStrip` (`frontend/src/components/TabStrip.tsx`): Generic `translateX` + `scaleX` sliding pill used for both `DEPARTMENTS` and `RESOURCE_TYPES`.
 - `ResourceCard` (`frontend/src/components/ResourceCard.tsx`): Velocity tilt, liquid vote buttons, progress download button, preview trigger, and hold-to-delete for owner items.
-- `AuthModal`, `UploadModal`, `PreviewModal` (`frontend/src/components/`): Dialogs with Escape-key dismissal and backdrop click handling.
+- `AuthModal`, `UploadModal` (`frontend/src/components/`): Dialogs with Escape-key dismissal and backdrop click handling. Resource previews open in a new browser tab via `resourceService.getPreviewUrl` (demo-mode samples fall back to a temporary blob URL); the former `PreviewModal` was removed.
