@@ -1,0 +1,30 @@
+name: Provision Appwrite Backend Schema
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appwrite-provision
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run schema provisioning
+        env:
+          APPWRITE_ENDPOINT: ${{ vars.VITE_APPWRITE_ENDPOINT || 'https://sgp.cloud.appwrite.io/v1' }}
+          APPWRITE_PROJECT_ID: ${{ vars.VITE_APPWRITE_PROJECT_ID || '6b255a870021325ba51c' }}
+          APPWRITE_API_KEY: ${{ secrets.APPWRITE_PROVISION_API_KEY }}
+        run: node backend/provision/setup.mjs

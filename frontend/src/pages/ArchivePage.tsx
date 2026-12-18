@@ -33,7 +33,6 @@ interface ArchivePageProps {
 const SORT_LABELS: Record<SortOption, string> = {
   newest: 'Newest',
   top: 'Top Rated',
-  downloads: 'Most Downloaded',
 };
 
 export function ArchivePage({
@@ -112,9 +111,6 @@ export function ArchivePage({
       if (sortBy === 'top') {
         return b.upvotes - b.downvotes - (a.upvotes - a.downvotes);
       }
-      if (sortBy === 'downloads') {
-        return b.downloads - a.downloads;
-      }
       return Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
   }, [resources, dept, resourceType, semester, sortBy, query]);
@@ -190,9 +186,6 @@ export function ArchivePage({
                     }}
                     onChange={(e) => onQueryChange(e.target.value)}
                   />
-                  {searchOpen && searchFocused && (
-                    <span className="search-blinker" aria-hidden="true" />
-                  )}
                 </div>
 
                 {searchOpen && searchFocused && recommendations.length > 0 && (
@@ -261,7 +254,7 @@ export function ArchivePage({
                   role="menu"
                   aria-label="Sort resources"
                 >
-                  {(['newest', 'top', 'downloads'] as SortOption[]).map((opt) => (
+                  {(['newest', 'top'] as SortOption[]).map((opt) => (
                     <button
                       key={opt}
                       type="button"

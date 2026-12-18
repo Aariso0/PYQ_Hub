@@ -18,7 +18,7 @@ export const SAMPLE_RESOURCES: ResourceItem[] = [
     uploaderHandle: '0801cs211042',
     upvotes: 48,
     downvotes: 2,
-    downloads: 312,
+
     userVote: 0,
     createdAt: '2026-11-18T10:30:00.000Z',
     demoContent: `# SGSITS Indore · End Semester Examination (Nov 2024)
@@ -50,7 +50,7 @@ Department: CSE · Semester 3 · Max Marks: 70
     uploaderHandle: '0801ec201018',
     upvotes: 93,
     downvotes: 4,
-    downloads: 540,
+
     userVote: 0,
     createdAt: '2026-10-29T14:15:00.000Z',
     demoContent: `# EC-402 Analog Circuits · Senior Handwritten Summary
@@ -84,7 +84,7 @@ Unit 3: Oscillators & Operational Amplifiers
     uploaderHandle: '0801it211009',
     upvotes: 31,
     downvotes: 1,
-    downloads: 187,
+
     userVote: 0,
     createdAt: '2026-10-14T08:40:00.000Z',
     demoContent: `# IT-503 Computer Networks · Mid Sem + Worked Solutions
@@ -114,7 +114,7 @@ Q2. Explain Sliding Window Go-Back-N vs Selective Repeat efficiency.`,
     uploaderHandle: '0801me201055',
     upvotes: 64,
     downvotes: 3,
-    downloads: 421,
+
     userVote: 0,
     createdAt: '2026-09-21T16:10:00.000Z',
     demoContent: `# ME-204 Engineering Thermodynamics · Quick Formula Sheet
@@ -140,7 +140,7 @@ Q2. Explain Sliding Window Go-Back-N vs Selective Repeat efficiency.`,
     uploaderHandle: '0801ee211024',
     upvotes: 27,
     downvotes: 0,
-    downloads: 145,
+
     userVote: 0,
     createdAt: '2026-09-10T11:20:00.000Z',
     demoContent: `# EE-305 Electrical Machines I · Lab Manual
@@ -165,7 +165,7 @@ Experiment 3: Speed control of DC shunt motor using armature & field control.`,
     uploaderHandle: '0801ce211011',
     upvotes: 19,
     downvotes: 1,
-    downloads: 98,
+
     userVote: 0,
     createdAt: '2026-08-25T09:05:00.000Z',
     demoContent: `# CE-601 Structural Analysis II · Scheme & Syllabus

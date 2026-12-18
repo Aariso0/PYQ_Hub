@@ -186,11 +186,6 @@ export function App() {
 
   const handleDownload = async (item: ResourceItem, onProgress?: (p: number) => void) => {
     await resourceService.downloadResource(item, onProgress);
-    setResources((prev) =>
-      prev.map((entry) =>
-        entry.id === item.id ? { ...entry, downloads: entry.downloads + 1 } : entry
-      )
-    );
   };
 
   const handleSignOut = async () => {

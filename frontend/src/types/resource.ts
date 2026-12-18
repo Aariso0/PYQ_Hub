@@ -30,7 +30,7 @@ export type ResourceType = Exclude<ResourceTypeFilter, 'ALL'>;
 export const SEMESTERS = ['ALL', '1', '2', '3', '4', '5', '6', '7', '8'] as const;
 export type SemesterFilter = (typeof SEMESTERS)[number];
 
-export type SortOption = 'newest' | 'top' | 'downloads';
+export type SortOption = 'newest' | 'top';
 export type VoteValue = -1 | 0 | 1;
 
 export const ALLOWED_EXTENSIONS = [
@@ -65,7 +65,7 @@ export interface ResourceItem {
   uploaderHandle: string;
   upvotes: number;
   downvotes: number;
-  downloads: number;
+
   userVote: VoteValue;
   createdAt: string;
   demoContent?: string;

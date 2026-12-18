@@ -94,7 +94,6 @@ function mapDocToResource(doc: Models.Document, userVote: VoteValue = 0): Resour
     uploaderHandle: String(record.uploaderHandle ?? 'student'),
     upvotes: Number(record.upvotes ?? 0),
     downvotes: Number(record.downvotes ?? 0),
-    downloads: Number(record.downloads ?? 0),
     userVote,
     createdAt: doc.$createdAt,
   };
@@ -253,7 +252,6 @@ export const resourceService = {
         uploaderHandle: session.handle,
         upvotes: 1,
         downvotes: 0,
-        downloads: 0,
         userVote: 1,
         createdAt: new Date().toISOString(),
         demoContent,
@@ -265,17 +263,17 @@ export const resourceService = {
     }
 
     try {
-      const uploaded = await storage.createFile(
-        appwriteConfig.bucketId,
-        ID.unique(),
-        payload.file,
-        [Permission.read(Role.any()), Permission.delete(Role.user(session.userId))],
-        (progressEvent) => {
-          if (progressEvent.progress) {
-            onProgress?.(progressEvent.progress / 100);
+      const uploaded = await storage.createFile({
+        bucketId: appwriteConfig.bucketId,
+        fileId: ID.unique(),
+        file: payload.file,
+        permissions: [Permission.read(Role.any()), Permission.delete(Role.user(session.userId))],
+        onProgress: (progress) => {
+          if (progress.progress) {
+            onProgress?.(progress.progress / 100);
           }
-        }
-      );
+        },
+      });
 
       const doc = await databases.createDocument(
         appwriteConfig.databaseId,
@@ -297,7 +295,6 @@ export const resourceService = {
           uploaderHandle: session.handle,
           upvotes: 0,
           downvotes: 0,
-          downloads: 0,
         },
         [
           Permission.read(Role.any()),
@@ -447,10 +444,6 @@ export const resourceService = {
         URL.revokeObjectURL(href);
       }
 
-      const updated = getDemoResources().map((entry) =>
-        entry.id === item.id ? { ...entry, downloads: entry.downloads + 1 } : entry
-      );
-      saveDemoResources(updated);
       return;
     }
 

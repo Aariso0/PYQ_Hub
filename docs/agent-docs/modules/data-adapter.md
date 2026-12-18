@@ -14,3 +14,5 @@
 - **Eventual Consistency**: `verifyEmailOtp` in Appwrite mode calls `waitForSgsitsLabel` (up to 8 attempts, 450ms apart) to wait for the server-side `pyq-hub-guard` function to attach the `sgsits` label.
 - **401 Recovery**: Any `401` response from Appwrite throws `SessionExpiredError`, which `App.tsx` catches to clear local session state and re-open `AuthModal`.
 - **Demo Persistence**: Demo mode stores session under `pyq_hub_demo_session` and resources under `pyq_hub_demo_resources` in `localStorage`.
+- **SDK 30 Upload API**: `uploadResource` uses the object-parameter form of `storage.createFile` (`{ bucketId, fileId, file, permissions, onProgress }`). The deprecated positional form inserted a `folder` string at the old progress-callback position and fails type-checking.
+- **SDK 30 Sessions**: On Appwrite 2.x the browser SDK authenticates via HttpOnly cookies plus an `X-Fallback-Cookies`/localStorage mechanism; the body `secret` is always empty. Node-based scripts cannot replicate authenticated SDK flows (see `modules/appwrite-backend.md`).

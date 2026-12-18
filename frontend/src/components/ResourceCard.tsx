@@ -81,7 +81,7 @@ export function ResourceCard({
       } finally {
         setDeleting(false);
       }
-    }, 400);
+    }, 3400);
   };
 
   const cancelHold = () => {
@@ -139,7 +139,7 @@ export function ResourceCard({
           {item.subjectCode} · {item.subjectName}
         </p>
         <div className="card-meta tabular-nums">
-          by {item.uploaderHandle} · {formatBytes(item.fileSize)} · {item.downloads} downloads
+          by {item.uploaderHandle} · {formatBytes(item.fileSize)}
         </div>
       </div>
 

@@ -13,13 +13,25 @@
 
 ## Wiring Live Appwrite Credentials
 
-When the Appwrite backend is ready, add the following **Repository Variables** under **Settings -> Secrets and variables -> Actions -> Variables**:
+Add the following **Repository Variables** under **Settings -> Secrets and variables -> Actions -> Variables** (these are baked into the public bundle at build time; none of them are secrets):
 
-- `VITE_APPWRITE_ENDPOINT`
-- `VITE_APPWRITE_PROJECT_ID`
-- `VITE_APPWRITE_DATABASE_ID` (defaults to `pyq_hub_db`)
-- `VITE_APPWRITE_RESOURCES_COLLECTION_ID` (defaults to `resources`)
-- `VITE_APPWRITE_VOTES_COLLECTION_ID` (defaults to `votes`)
-- `VITE_APPWRITE_BUCKET_ID` (defaults to `pyq_files`)
+| Variable | Value |
+|---|---|
+| `VITE_APPWRITE_ENDPOINT` | `https://sgp.cloud.appwrite.io/v1` |
+| `VITE_APPWRITE_PROJECT_ID` | `6b255a870021325ba51c` |
+| `VITE_APPWRITE_DATABASE_ID` | `pyq_hub_db` (optional; code default) |
+| `VITE_APPWRITE_RESOURCES_COLLECTION_ID` | `resources` (optional; code default) |
+| `VITE_APPWRITE_VOTES_COLLECTION_ID` | `votes` (optional; code default) |
+| `VITE_APPWRITE_BUCKET_ID` | `pyq_files` (optional; code default) |
 
 Re-run the **Deploy Frontend to GitHub Pages** workflow after setting these variables to switch from Demo Mode to Appwrite Live Mode.
+
+## Backend Schema Provisioning
+
+The database schema is created by the **Provision Appwrite Backend Schema** workflow (manual `workflow_dispatch`). It requires one **Repository secret**:
+
+| Secret | Value |
+|---|---|
+| `APPWRITE_PROVISION_API_KEY` | An Appwrite Console API key scoped to `collections.read/write`, `attributes.read/write`, `indexes.read/write`, `databases.read`, `documents.read/write` |
+
+See [Appwrite Backend Operations](appwrite-backend.md) for the full provisioning record, key rotation, and known platform constraints.

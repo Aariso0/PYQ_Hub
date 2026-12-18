@@ -611,7 +611,14 @@ button:disabled {
   font-size: 0.875rem;
   outline: none;
   opacity: 0;
+  caret-color: var(--accent-primary);
   transition: opacity 200ms var(--ease-enter);
+}
+
+.search-input::-webkit-search-decoration,
+.search-input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
 }
 
 .search-wrap.is-open .search-input {
@@ -1008,7 +1015,7 @@ button:disabled {
 
 .hold-delete-btn.is-holding .hold-delete-fill {
   transform: scaleX(1);
-  transition: transform 400ms var(--ease-linear);
+  transition: transform 3400ms var(--ease-linear);
 }
 
 .hold-delete-label {
@@ -1384,27 +1391,6 @@ button:disabled {
 
 .search-combo {
   position: relative;
-}
-
-.search-blinker {
-  position: absolute;
-  right: 12px;
-  width: 2px;
-  height: 16px;
-  background: var(--accent-primary);
-  animation: blink-caret 900ms steps(2, start) infinite;
-  pointer-events: none;
-}
-
-@keyframes blink-caret {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
 }
 
 .search-dropdown {
