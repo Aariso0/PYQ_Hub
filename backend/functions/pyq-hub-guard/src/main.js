@@ -127,7 +127,7 @@ async function recountResource(resourceId, log) {
     await api(
       'PATCH',
       `/databases/${DATABASE_ID}/collections/${RESOURCES_COLLECTION_ID}/documents/${encodeURIComponent(resourceId)}`,
-      { body: { upvotes, downvotes } }
+      { body: { data: { upvotes, downvotes } } }
     );
   } catch (err) {
     if (err.status === 404) {
@@ -169,7 +169,8 @@ async function sweepInactiveUsers(log) {
 export default async ({ req, res, log, error }) => {
   const payload = parseRequestBody(req);
   try {
-    if (payload && payload.resourceId) {
+    if (payload && payload.resourceId !== undefined && (payload.value === 1 || payload.value === -1)) {
+      log(`vote event: recounting ${String(payload.resourceId)}`);
       const counts = await recountResource(String(payload.resourceId), log);
       return res.json({
         handled: 'vote-recount',
@@ -177,13 +178,17 @@ export default async ({ req, res, log, error }) => {
         ...(counts || {}),
       });
     }
-    if (payload && (payload.userId || payload.email || payload.$id)) {
+    if (payload && typeof payload.email === 'string' && payload.email.includes('@')) {
       const userId = String(payload.userId || payload.$id || '');
       if (!userId) {
         return res.json({ handled: 'user-guard', skipped: 'payload carries no user id' });
       }
       const result = await guardUser(userId, log);
       return res.json({ handled: 'user-guard', userId, ...result });
+    }
+    if (payload) {
+      log(`unrecognized payload, ignoring: ${JSON.stringify(payload).slice(0, 200)}`);
+      return res.json({ handled: 'ignored', reason: 'payload matches no known trigger shape' });
     }
     const result = await sweepInactiveUsers(log);
     return res.json({ handled: 'inactivity-sweep', ...result });

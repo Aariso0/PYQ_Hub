@@ -21,13 +21,16 @@
 
 ## Function Dispatch Logic
 
-`parseRequestBody` accepts string or object bodies and unwraps a nested `payload` key. Dispatch order matters:
+`parseRequestBody` accepts string or object bodies and unwraps a nested `payload` key. Dispatch is strict so the broad `databases.*` event subscription is safe (vote-shaped payloads recount, user-shaped payloads guard, everything else is ignored):
 
-1. `payload.resourceId` truthy → `recountResource`: two `GET /databases/.../documents` calls with `queries[0]=equal resourceId`, `queries[1]=equal value` (1 then -1), `limit=1`, `total=true`; reads `total` from each response; then `PATCH` on the `resources` document. A 404 on the resource (deleted) is logged and ignored.
-2. `payload.userId || payload.email || payload.$id` → `guardUser`: `GET /users/{id}`; email domain must equal `sgsits.ac.in` exactly (`split('@')` length 2); invalid → `DELETE /users/{id}`; valid → `PUT /users/{id}/labels` with existing labels minus `sgsits`, plus `sgsits`. A 404 on the user is logged and ignored.
-3. Otherwise → `sweepInactiveUsers`: `GET /users?limit=100&offset=N` pagination; `lastActive = Date.parse(user.accessedAt || user.registration || '')`; non-finite or recent → skip; else `DELETE /users/{id}/sessions`. Per-user failures are logged, not fatal.
+1. `payload.resourceId !== undefined && (payload.value === 1 || payload.value === -1)` → `recountResource`: two `GET /databases/.../documents` calls with `queries[0]=equal resourceId`, `queries[1]=equal value` (1 then -1), `limit=1`, `total=true`; reads `total` from each response; then `PATCH` on the `resources` document with body `{ data: { upvotes, downvotes } }`. A 404 on the resource (deleted) is logged and ignored.
+2. `typeof payload.email === 'string' && payload.email.includes('@')` → `guardUser`: `GET /users/{id}` (id from `payload.userId || payload.$id`); email domain must equal `sgsits.ac.in` exactly (`split('@')` length 2); invalid → `DELETE /users/{id}`; valid → `PUT /users/{id}/labels` with existing labels minus `sgsits`, plus `sgsits`. A 404 on the user is logged and ignored.
+3. Any other non-empty payload → logged as unrecognized and ignored. This catches the echo events caused by the recount's own `resources` PATCH (a resource document update event whose `$id` must never reach the guard branch).
+4. Empty payload (scheduled execution) → `sweepInactiveUsers`: `GET /users?limit=100&offset=N` pagination; `lastActive = Date.parse(user.accessedAt || user.registration || '')`; non-finite or recent → skip; else `DELETE /users/{id}/sessions`. Per-user failures are logged, not fatal.
 
 Errors are caught at the top level, logged via `error()`, and returned as `{ ok: false, message }` JSON (HTTP 200) so event executions never crash-loop.
+
+**Event subscription facts (verified):** function events are `["users.*.create", "databases.*"]`. Explicit deep paths (`databases.pyq_hub_db.collections.votes.documents.create`) did not fire; `tablesdb.*` did not fire for the legacy database; `databases.*` fires for vote and resource document events. Event config changes apply without redeployment.
 
 ## Appwrite 2.8.1 REST Quirks (verified empirically)
 
@@ -36,6 +39,8 @@ Errors are caught at the top level, logged via `error()`, and returned as `{ ok:
 - **User model**: `accessedAt` exists but is `""` until the user's first authenticated request; `registration` is always present.
 - **Scopes**: fine-grained per operation. Listing collections needs `collections.read`; `databases.read` alone does not cover it. JWT/OAuth identities cannot create API keys; ephemeral keys cannot exceed the caller's scopes.
 - **Response shapes**: users list → `{ total, users }`; documents list → `{ total, documents }`.
+- **Document write bodies**: create → `POST .../documents` with `{"documentId", "data"}` (ID in body, not path); update → `PATCH .../documents/{id}` with `{"data": {...}}`. Sending attributes at the top level yields 400 `document_missing_data` / "document data and permissions are missing".
+- **SDK 30 Realtime in Node**: crashes without `window`/`document`/`localStorage` shims and does not deliver database channels even when shimmed; do not use it for event diagnostics.
 
 ## Provisioning Script Contract
 

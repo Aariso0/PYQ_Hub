@@ -26,7 +26,7 @@ Authoritative record of the provisioned Appwrite infrastructure, the guard funct
 
 ### Function triggers
 
-- Events: `users.*.create`, `databases.pyq_hub_db.collections.votes.documents.create`, `databases.pyq_hub_db.collections.votes.documents.update`, `databases.pyq_hub_db.collections.votes.documents.delete`
+- Events: `users.*.create` and `databases.*` (wildcard). The explicit deep paths (`databases.pyq_hub_db.collections.votes.documents.create` and friends) did **not** fire for the legacy database, while the `databases.*` wildcard does — keep the wildcard. The handler's strict payload dispatch makes the broad subscription safe: vote-shaped payloads recount, user-shaped payloads run the domain guard, everything else is logged and ignored.
 - Schedule: `interval: 1440` (daily). The project's plan does not support cron expressions, so the `0 2 * * *` cron in PLAN.md was replaced by an Appwrite-chosen daily slot. Sweep precision is ±1 day either way.
 
 ## API Keys
@@ -67,12 +67,16 @@ Package `package.json` and `src/` as a `.tar.gz`, then create a new deployment f
 - Non-`sgsits` user creation → user deleted within seconds (e2e, HTTP 404 after event).
 - `@sgsits.ac.in` user creation → `labels: ["sgsits"]` attached (e2e).
 - Scheduled sweep execution → `{"handled":"inactivity-sweep","scanned":N,"purged":0}` with the scoped key (e2e smoke test).
-- All test users created during verification were deleted afterwards; `users.list` total returned to 0.
+- Vote create event → resource `upvotes` incremented (e2e); vote delete event → count decremented (e2e).
+- Anonymous public read of both collections returns HTTP 200 with the project header only (`read("any")` proof).
+- All test users and test documents created during verification were deleted afterwards; `users.list` and both document collections returned to total 0.
 
 ## Known Platform Constraints (server 2.8.1)
 
 - **Session credentials moved to cookies.** Client-side session creation returns an empty `secret` in the body; the credential arrives as an HttpOnly `Set-Cookie: a_session_<projectId>=<jwt>` plus a CORS-exposed `X-Fallback-Cookies` header. The cookie JWT also works as an `X-Appwrite-Session` header value. Web SDK `appwrite@^17` cannot authenticate under this model (verified live); the frontend was upgraded to `30.1.0`, which implements the browser cookie + localStorage fallback flow (see [ADR 0004](../adr/0004-appwrite-web-sdk-30-cookie-sessions.md)).
 - **User labels** are updated via `PUT /users/{id}/labels`; `PATCH` on that path returns an HTML 404.
+- **Document writes** wrap payloads: create takes `{"documentId": "...", "data": {...}}` on `POST .../documents` (the ID is not in the URL path); update takes `{"data": {...}}` on `PATCH .../documents/{id}`.
+- **Database events**: legacy-database document events fire under the `databases.*` prefix (wildcard verified; explicit deep paths did not fire), not the `tablesdb.*` prefix the 2.x docs describe for TablesDB. Anonymous Realtime subscriptions do not deliver database channels in Node.
 - **User model** includes `accessedAt`, but it is an empty string until the user makes an authenticated request.
 - **Cron schedules** are unavailable on the current plan; intervals only.
 - **Fine-grained scopes** are enforced per operation: listing collections requires `collections.read`, schema writes require `collections.write`/`attributes.write`/`indexes.write`.

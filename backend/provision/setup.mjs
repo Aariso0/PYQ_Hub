@@ -311,7 +311,10 @@ async function smokeTest() {
     } catch (err) {
       if (err.status !== 404) throw err;
     }
-    await api('POST', `/databases/${DATABASE_ID}/collections/resources/documents/${documentId}`, SMOKE_DOCUMENT);
+    await api('POST', `/databases/${DATABASE_ID}/collections/resources/documents`, {
+      documentId,
+      data: SMOKE_DOCUMENT,
+    });
     log('create', 'smoke-test document resources.provision-smoke-test');
     await api('DELETE', `/databases/${DATABASE_ID}/collections/resources/documents/${documentId}`);
     log('ok', 'smoke-test document deleted');
