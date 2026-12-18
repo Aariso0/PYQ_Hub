@@ -24,7 +24,8 @@ export function TabStrip<T extends string>({
     if (!active) return;
     const x = active.offsetLeft;
     const w = active.offsetWidth;
-    pill.style.transform = `translateX(${x}px) scaleX(${w})`;
+    pill.style.width = `${w}px`;
+    pill.style.transform = `translateX(${x}px)`;
   };
 
   useLayoutEffect(() => {

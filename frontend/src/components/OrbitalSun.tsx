@@ -79,7 +79,13 @@ export function OrbitalSun({ mode }: OrbitalSunProps) {
     const maxTrail = 22;
 
     const step = () => {
-      const boost = pointer.active ? 1.4 : 1;
+      const boost = pointer.active ? 1.35 : 1;
+      const pullX = pointer.active ? pointer.x * 16 : 0;
+      const pullY = pointer.active ? pointer.y * 16 : 0;
+      const sunGroup = svg.querySelector('.orbital-sun-group');
+      if (sunGroup) {
+        sunGroup.setAttribute('transform', `translate(${pullX.toFixed(1)}, ${pullY.toFixed(1)})`);
+      }
 
       ORBIT_SPECS.forEach((spec, idx) => {
         if (!reducedMotion) {
@@ -172,29 +178,31 @@ export function OrbitalSun({ mode }: OrbitalSunProps) {
           />
         ))}
 
-        <circle cx={CENTER} cy={CENTER} r={116} fill="url(#sun-corona)" />
+        <g className="orbital-sun-group">
+          <circle cx={CENTER} cy={CENTER} r={116} fill="url(#sun-corona)" />
 
-        <circle
-          cx={CENTER}
-          cy={CENTER}
-          r={38}
-          fill="url(#sun-core)"
-          stroke={isDark ? '#6b9fd4' : '#6b2a11'}
-          strokeWidth="1.6"
-        />
+          <circle
+            cx={CENTER}
+            cy={CENTER}
+            r={38}
+            fill="url(#sun-core)"
+            stroke={isDark ? '#6b9fd4' : '#6b2a11'}
+            strokeWidth="1.6"
+          />
 
-        <text
-          x={CENTER}
-          y={CENTER + 3.5}
-          textAnchor="middle"
-          fontSize="10"
-          fontWeight="600"
-          letterSpacing="0.16em"
-          fontFamily="var(--font-geist-mono)"
-          fill={isDark ? '#c8d4e0' : '#6b2a11'}
-        >
-          SGSITS
-        </text>
+          <text
+            x={CENTER}
+            y={CENTER + 3.5}
+            textAnchor="middle"
+            fontSize="10"
+            fontWeight="600"
+            letterSpacing="0.16em"
+            fontFamily="var(--font-geist-mono)"
+            fill={isDark ? '#c8d4e0' : '#6b2a11'}
+          >
+            SGSITS
+          </text>
+        </g>
 
         {ORBIT_SPECS.map((spec, idx) => (
           <g key={spec.id}>

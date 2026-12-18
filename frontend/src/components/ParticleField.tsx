@@ -8,9 +8,15 @@ interface ParticleNode {
   r: number;
 }
 
-export function ParticleField() {
+interface ParticleFieldProps {
+  gridMode: 'none' | 'grid' | 'grid45';
+}
+
+export function ParticleField({ gridMode }: ParticleFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [telemetry, setTelemetry] = useState('60 FPS · NODES 48/48');
+  const gridModeRef = useRef(gridMode);
+  gridModeRef.current = gridMode;
+  const [telemetry, setTelemetry] = useState('60 FPS · NODES 44/44');
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -38,14 +44,6 @@ export function ParticleField() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    const handleResize = () => {
-      resize();
-      drawFrame(performance.now());
-    };
-
-    resize();
-    window.addEventListener('resize', handleResize);
-
     const onPointerMove = (e: PointerEvent) => {
       pointer.x = e.clientX;
       pointer.y = e.clientY;
@@ -64,8 +62,8 @@ export function ParticleField() {
 
     for (let i = 0; i < nodeCount; i++) {
       nodes.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
+        x: Math.random() * (window.innerWidth || 1280),
+        y: Math.random() * (window.innerHeight || 720),
         vx: (Math.random() - 0.5) * 0.42,
         vy: (Math.random() - 0.5) * 0.42,
         r: 1.3 + Math.random() * 1.3,
@@ -76,30 +74,59 @@ export function ParticleField() {
     let lastFpsTime = performance.now();
 
     const drawReactiveGrid = (
-      gridReveal: number,
+      mode: 'none' | 'grid' | 'grid45',
       accentColor: string,
       gridColor: string
     ) => {
-      if (gridReveal <= 0.02) return;
+      if (mode === 'none') return;
 
       const cellSize = 64;
-      const cols = Math.ceil(width / cellSize) + 1;
-      const rows = Math.ceil(height / cellSize) + 1;
       const influenceRadius = 210;
+      const diag = Math.hypot(width, height);
+      const span = mode === 'grid45' ? diag : Math.max(width, height);
+      const cols = Math.ceil(span / cellSize) + 3;
+      const rows = Math.ceil(span / cellSize) + 3;
 
       ctx.save();
-      ctx.globalAlpha = gridReveal;
+      if (mode === 'grid45') {
+        ctx.translate(width / 2, height / 2);
+        ctx.rotate(Math.PI / 4);
+        ctx.translate(-span / 2, -span / 2);
+      }
+
+      const toScreen = (gx: number, gy: number) => {
+        if (mode !== 'grid45') return { sx: gx, sy: gy };
+        const lx = gx - span / 2;
+        const ly = gy - span / 2;
+        const cos = Math.SQRT1_2;
+        const sin = Math.SQRT1_2;
+        return {
+          sx: width / 2 + lx * cos - ly * sin,
+          sy: height / 2 + lx * sin + ly * cos,
+        };
+      };
 
       const displace = (gx: number, gy: number) => {
         if (pointer.x < -1000) return { x: gx, y: gy, glow: 0 };
-        const dx = gx - smoothPointer.x;
-        const dy = gy - smoothPointer.y;
+        const { sx, sy } = toScreen(gx, gy);
+        const dx = sx - smoothPointer.x;
+        const dy = sy - smoothPointer.y;
         const dist = Math.hypot(dx, dy);
         if (dist >= influenceRadius || dist < 0.001) {
           return { x: gx, y: gy, glow: 0 };
         }
         const t = 1 - dist / influenceRadius;
         const push = t * t * 18;
+        if (mode === 'grid45') {
+          const cos = Math.SQRT1_2;
+          const ldx = dx * cos + dy * cos;
+          const ldy = -dx * cos + dy * cos;
+          return {
+            x: gx + (ldx / dist) * push,
+            y: gy + (ldy / dist) * push,
+            glow: t,
+          };
+        }
         return {
           x: gx + (dx / dist) * push,
           y: gy + (dy / dist) * push,
@@ -138,7 +165,7 @@ export function ParticleField() {
           for (let c = 0; c < cols; c++) {
             const pt = displace(c * cellSize, r * cellSize);
             if (pt.glow > 0.15) {
-              ctx.globalAlpha = gridReveal * pt.glow * 0.85;
+              ctx.globalAlpha = pt.glow * 0.85;
               ctx.fillStyle = accentColor;
               ctx.beginPath();
               ctx.arc(pt.x, pt.y, 1.5 + pt.glow * 2.4, 0, Math.PI * 2);
@@ -166,14 +193,9 @@ export function ParticleField() {
         smoothPointer.y = -9999;
       }
 
-      const scrollProgress = Math.max(
-        0,
-        Math.min(1, (window.scrollY - window.innerHeight * 0.35) / (window.innerHeight * 0.45))
-      );
-
       ctx.clearRect(0, 0, width, height);
 
-      drawReactiveGrid(scrollProgress, accentColor, gridColor);
+      drawReactiveGrid(gridModeRef.current, accentColor, gridColor);
 
       const maxDist = 140;
       for (let i = 0; i < nodes.length; i++) {
@@ -233,6 +255,14 @@ export function ParticleField() {
         rafId = requestAnimationFrame(drawFrame);
       }
     };
+
+    const handleResize = () => {
+      resize();
+      drawFrame(performance.now());
+    };
+
+    resize();
+    window.addEventListener('resize', handleResize);
 
     if (reducedMotion) {
       setTelemetry(`STATIC · NODES ${nodes.length}/${nodes.length}`);

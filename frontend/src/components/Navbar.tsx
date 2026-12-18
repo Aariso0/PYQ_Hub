@@ -1,11 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { UserSession } from '../types/resource';
+import { DEPARTMENTS, DepartmentFilter, UserSession } from '../types/resource';
 import { MagneticButton } from './MagneticButton';
 import { ThemeToggle } from './ThemeToggle';
+
+export type ActiveRoute =
+  | { page: 'home' }
+  | { page: 'archive'; dept: DepartmentFilter }
+  | { page: 'about' };
 
 interface NavbarProps {
   mode: 'light' | 'dark';
   onToggleMode: () => void;
+  route: ActiveRoute;
+  onNavigateHome: () => void;
+  onNavigateArchive: (dept: DepartmentFilter) => void;
+  onNavigateAbout: () => void;
   session: UserSession | null;
   adapterMode: 'appwrite' | 'demo';
   onOpenAuth: () => void;
@@ -17,6 +26,10 @@ interface NavbarProps {
 export function Navbar({
   mode,
   onToggleMode,
+  route,
+  onNavigateHome,
+  onNavigateArchive,
+  onNavigateAbout,
   session,
   adapterMode,
   onOpenAuth,
@@ -40,14 +53,18 @@ export function Navbar({
   return (
     <header className="site-nav">
       <div className="nav-inner">
-        <a href="#top" className="brand-mark" aria-label="PYQ_Hub home">
+        <button type="button" className="brand-mark" onClick={onNavigateHome} aria-label="PYQ_Hub home">
           [ PYQ_Hub ]
-        </a>
+        </button>
 
         <nav className="nav-links" aria-label="Primary navigation">
-          <a href="#archive" className="nav-link">
+          <button
+            type="button"
+            className={`nav-link ${route.page === 'archive' ? 'is-current' : ''}`.trim()}
+            onClick={() => onNavigateArchive('ALL')}
+          >
             Archive
-          </a>
+          </button>
           <button
             type="button"
             className="nav-link"
@@ -55,9 +72,13 @@ export function Navbar({
           >
             Upload
           </button>
-          <a href="#about" className="nav-link">
+          <button
+            type="button"
+            className={`nav-link ${route.page === 'about' ? 'is-current' : ''}`.trim()}
+            onClick={onNavigateAbout}
+          >
             About
-          </a>
+          </button>
         </nav>
 
         <div className="nav-actions">
@@ -140,6 +161,24 @@ export function Navbar({
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      <div className="branch-bar" role="navigation" aria-label="Branch archive pages">
+        <div className="branch-bar-inner">
+          {DEPARTMENTS.map((d) => {
+            const active = route.page === 'archive' && route.dept === d;
+            return (
+              <button
+                key={d}
+                type="button"
+                className={`branch-link ${active ? 'is-active' : ''}`.trim()}
+                onClick={() => onNavigateArchive(d)}
+              >
+                {d}
+              </button>
+            );
+          })}
         </div>
       </div>
     </header>
