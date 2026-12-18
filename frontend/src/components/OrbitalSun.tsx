@@ -20,9 +20,12 @@ interface OrbitSpec {
 const ORBIT_SPECS: OrbitSpec[] = [
   { id: 'cse', radius: 68, speed: -0.011, startAngle: 2.1, tilt: -0.22, size: 6, label: 'CSE', pullStrength: 0.3 },
   { id: 'it', radius: 102, speed: -0.011, startAngle: 5.2, tilt: -0.22, size: 4.5, label: 'IT', pullStrength: 0.26 },
+  { id: 'ce', radius: 102, speed: -0.011, startAngle: 1.6, tilt: -0.22, size: 5.5, label: 'CE', pullStrength: 0.38 },
   { id: 'ece', radius: 140, speed: 0.0085, startAngle: 4.1, tilt: 0.14, size: 4.8, label: 'ECE', pullStrength: 0.28 },
-  { id: 'me', radius: 176, speed: -0.0065, startAngle: 0.15, tilt: -0.12, size: 4.4, label: 'ME', pullStrength: 0.32 },
-  { id: 'ee', radius: 206, speed: 0.005, startAngle: 4.7, tilt: 0.1, size: 5, label: 'EE', pullStrength: 0.42 },
+  { id: 'ip', radius: 140, speed: 0.0085, startAngle: 0.8, tilt: 0.14, size: 5.5, label: 'IP', pullStrength: 0.34 },
+  { id: 'ee', radius: 176, speed: -0.0065, startAngle: 4.7, tilt: -0.12, size: 5, label: 'EE', pullStrength: 0.42 },
+  { id: 'ei', radius: 176, speed: -0.0065, startAngle: 1.4, tilt: -0.12, size: 4.6, label: 'EI', pullStrength: 0.3 },
+  { id: 'bm', radius: 206, speed: 0.005, startAngle: 3.1, tilt: 0.1, size: 5.8, label: 'BM', pullStrength: 0.36 },
 ];
 
 const RING_RADII = [68, 102, 140, 176, 206];
