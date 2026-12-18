@@ -49,6 +49,11 @@ export function ResourceCard({
     }
   };
 
+  const handleCardClick = (e: React.MouseEvent<HTMLElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    onPreview(item);
+  };
+
   const handleVoteClick = async (value: -1 | 1) => {
     setSloshTarget(value);
     window.setTimeout(() => setSloshTarget(null), 260);
@@ -96,6 +101,7 @@ export function ResourceCard({
     <article
       ref={cardRef}
       className="resource-card"
+      onClick={handleCardClick}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >

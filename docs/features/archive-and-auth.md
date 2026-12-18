@@ -2,7 +2,7 @@
 
 ## Public Browsing, Preview & Download
 
-- Unauthenticated visitors can browse the full archive, filter by **Department** (`ALL`, `CSE`, `IT`, `ECE`, `EE`, `ME`, `CE`, `IP`, `EI`, `BM`, `OTHER`), **Resource Type** (`ALL`, `PYQ`, `NOTES`, `HANDWRITTEN`, `LAB`, `SYLLABUS`), and **Semester** (`ALL`, `1–8`), search by keyword/subject code, sort by **Newest** or **Top Rated**, preview documents in a new browser tab, and download files directly.
+- Unauthenticated visitors can browse the full archive, filter by **Department** (`ALL`, `CSE`, `IT`, `ECE`, `EE`, `ME`, `CE`, `IP`, `EI`, `BM`, `OTHER`), **Resource Type** (`ALL`, `PYQ`, `NOTES`, `HANDWRITTEN`, `LAB`, `SYLLABUS`), and **Semester** (`ALL`, `1–8`), search by keyword/subject code, sort by **Newest** or **Top Rated**, preview documents in a new browser tab, and download files directly. Clicking anywhere on a resource card opens its preview; interactive controls (hold-to-delete, vote, download, preview icon) keep their own actions.
 
 ## `@sgsits.ac.in` Email OTP Authentication
 

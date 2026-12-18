@@ -744,6 +744,7 @@ button:disabled {
 
 .resource-card {
   position: relative;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
