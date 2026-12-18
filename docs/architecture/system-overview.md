@@ -12,6 +12,7 @@ To support immediate hosting without backend credentials, the data layer (`front
 ## Visual Design & Motion
 
 - **Theme System**: Warm editorial light mode (`#FAF6EE` background, `#6B2A11` burnt sienna accent) and void dark mode (`#07090F` background, `#6B9FD4` slate blue accent), switched via a circular CSS View Transitions API reveal (`clip-path: circle(...)`) from the toggle button center.
-- **Interactive Particle Network**: Full-bleed Canvas2D background (`frontend/src/components/ParticleField.tsx`) rendering an architectural grid, proximity edges, pointer repulsion, and a live FPS/node telemetry readout.
+- **Orbital Sun Centerpiece**: Above-the-fold Canvas2D + GSAP orbital system (`frontend/src/components/OrbitalSun.tsx`) featuring a theme-adaptive sun core (light in light mode, dark eclipse in dark mode) with 8 revolving department/resource nodes and color-themed motion trails.
+- **Interactive Particle Network & Reactive Grid**: Full-bleed Canvas2D background (`frontend/src/components/ParticleField.tsx`) rendering floating nodes and, as the user scrolls past the hero, a mouse-reactive displaced architectural grid with glowing vertices and live FPS/node telemetry.
 - **GSAP + Mystimer Motion**: Hero entrance and scroll reveals use GSAP (`useGSAP` + `ScrollTrigger`), while all UI micro-interactions strictly follow the 5 Mystimer easings (`enter`, `exit`, `spring`, `standard`, `linear`) and 10 patterns (toggle squash, hold-to-confirm, magnetic button, tab pill glide, skeleton handoff, button-to-progress, origin-aware menu, search expand, velocity tilt, and liquid heart).
 - **Reduced Motion**: `prefers-reduced-motion: reduce` disables particle animation loops, GSAP entrances, velocity tilt, and collapses CSS transitions.

@@ -14,7 +14,8 @@
 
 ## Components
 
-- `ParticleField` (`frontend/src/components/ParticleField.tsx`): Fixed Canvas2D background + FPS/node telemetry readout.
+- `OrbitalSun` (`frontend/src/components/OrbitalSun.tsx`): Above-the-fold Canvas2D + GSAP orbital centerpiece with theme-adaptive sun core, 8 revolving nodes, and color-themed motion trails.
+- `ParticleField` (`frontend/src/components/ParticleField.tsx`): Fixed Canvas2D background with floating nodes, scroll-activated mouse-reactive displaced grid, and FPS/node telemetry readout.
 - `Navbar` (`frontend/src/components/Navbar.tsx`): Brand mark, nav links, `ThemeToggle`, and origin-aware account menu.
 - `ThemeToggle` (`frontend/src/components/ThemeToggle.tsx`): Toggle squash + `document.startViewTransition` circular reveal.
 - `TabStrip` (`frontend/src/components/TabStrip.tsx`): Generic `translateX` + `scaleX` sliding pill used for both `DEPARTMENTS` and `RESOURCE_TYPES`.

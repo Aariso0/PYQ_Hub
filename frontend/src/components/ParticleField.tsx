@@ -25,7 +25,8 @@ export function ParticleField() {
     let rafId = 0;
 
     const pointer = { x: -9999, y: -9999 };
-    const nodeCount = window.innerWidth < 768 ? 28 : 48;
+    const smoothPointer = { x: -9999, y: -9999 };
+    const nodeCount = window.innerWidth < 768 ? 24 : 44;
     const nodes: ParticleNode[] = [];
 
     const resize = () => {
@@ -43,6 +44,10 @@ export function ParticleField() {
     const onPointerMove = (e: PointerEvent) => {
       pointer.x = e.clientX;
       pointer.y = e.clientY;
+      if (smoothPointer.x < -1000) {
+        smoothPointer.x = e.clientX;
+        smoothPointer.y = e.clientY;
+      }
     };
     const onPointerLeave = () => {
       pointer.x = -9999;
@@ -56,40 +61,116 @@ export function ParticleField() {
       nodes.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: (Math.random() - 0.5) * 0.45,
-        r: 1.4 + Math.random() * 1.4,
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: (Math.random() - 0.5) * 0.42,
+        r: 1.3 + Math.random() * 1.3,
       });
     }
 
     let frames = 0;
     let lastFpsTime = performance.now();
 
+    const drawReactiveGrid = (
+      gridReveal: number,
+      accentColor: string,
+      gridColor: string
+    ) => {
+      if (gridReveal <= 0.02) return;
+
+      const cellSize = 64;
+      const cols = Math.ceil(width / cellSize) + 1;
+      const rows = Math.ceil(height / cellSize) + 1;
+      const influenceRadius = 210;
+
+      ctx.save();
+      ctx.globalAlpha = gridReveal;
+
+      const displace = (gx: number, gy: number) => {
+        if (pointer.x < -1000) return { x: gx, y: gy, glow: 0 };
+        const dx = gx - smoothPointer.x;
+        const dy = gy - smoothPointer.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= influenceRadius || dist < 0.001) {
+          return { x: gx, y: gy, glow: 0 };
+        }
+        const t = 1 - dist / influenceRadius;
+        const push = t * t * 18;
+        return {
+          x: gx + (dx / dist) * push,
+          y: gy + (dy / dist) * push,
+          glow: t,
+        };
+      };
+
+      for (let r = 0; r < rows; r++) {
+        const y0 = r * cellSize;
+        ctx.beginPath();
+        for (let c = 0; c < cols; c++) {
+          const pt = displace(c * cellSize, y0);
+          if (c === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      for (let c = 0; c < cols; c++) {
+        const x0 = c * cellSize;
+        ctx.beginPath();
+        for (let r = 0; r < rows; r++) {
+          const pt = displace(x0, r * cellSize);
+          if (r === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      if (pointer.x > -1000) {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const pt = displace(c * cellSize, r * cellSize);
+            if (pt.glow > 0.15) {
+              ctx.globalAlpha = gridReveal * pt.glow * 0.85;
+              ctx.fillStyle = accentColor;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, 1.5 + pt.glow * 2.4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      ctx.restore();
+    };
+
     const drawFrame = (now: number) => {
       const styles = getComputedStyle(document.documentElement);
       const nodeColor = styles.getPropertyValue('--particle-node').trim();
       const lineColor = styles.getPropertyValue('--particle-line').trim();
-      const gridColor = styles.getPropertyValue('--particle-grid').trim();
+      const gridColor = styles.getPropertyValue('--grid-reactive-line').trim();
+      const accentColor = styles.getPropertyValue('--accent-primary').trim();
+
+      if (pointer.x > -1000) {
+        smoothPointer.x += (pointer.x - smoothPointer.x) * 0.14;
+        smoothPointer.y += (pointer.y - smoothPointer.y) * 0.14;
+      } else {
+        smoothPointer.x = -9999;
+        smoothPointer.y = -9999;
+      }
+
+      const scrollProgress = Math.max(
+        0,
+        Math.min(1, (window.scrollY - window.innerHeight * 0.35) / (window.innerHeight * 0.45))
+      );
 
       ctx.clearRect(0, 0, width, height);
 
-      ctx.strokeStyle = gridColor;
-      ctx.lineWidth = 1;
-      const gridSize = 84;
-      for (let gx = 0; gx < width; gx += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, height);
-        ctx.stroke();
-      }
-      for (let gy = 0; gy < height; gy += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(width, gy);
-        ctx.stroke();
-      }
+      drawReactiveGrid(scrollProgress, accentColor, gridColor);
 
-      const maxDist = 148;
+      const maxDist = 140;
       for (let i = 0; i < nodes.length; i++) {
         const a = nodes[i];
         if (!reducedMotion) {

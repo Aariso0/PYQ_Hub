@@ -65,6 +65,7 @@
   --particle-node: rgba(107, 42, 17, 0.42);
   --particle-line: rgba(26, 28, 19, 0.11);
   --particle-grid: rgba(26, 28, 19, 0.045);
+  --grid-reactive-line: rgba(107, 42, 17, 0.11);
   --spine-hero: linear-gradient(to bottom, #faf6ee 0%, #f3ecdd 100%);
   --spine-archive: linear-gradient(to bottom, #f3ecdd 0%, #ede6d4 55%, #faf6ee 100%);
   --spine-footer: linear-gradient(to bottom, #faf6ee 0%, #f3ecdd 100%);
@@ -108,6 +109,7 @@
   --particle-node: rgba(107, 159, 212, 0.62);
   --particle-line: rgba(107, 159, 212, 0.16);
   --particle-grid: rgba(107, 159, 212, 0.04);
+  --grid-reactive-line: rgba(107, 159, 212, 0.14);
   --spine-hero: linear-gradient(to bottom, #07090f 0%, #0d1117 100%);
   --spine-archive: linear-gradient(to bottom, #0d1117 0%, #141920 55%, #07090f 100%);
   --spine-footer: linear-gradient(to bottom, #07090f 0%, #0d1117 100%);

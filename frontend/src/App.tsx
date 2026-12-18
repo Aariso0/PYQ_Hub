@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { MagneticButton } from './components/MagneticButton';
 import { Navbar } from './components/Navbar';
+import { OrbitalSun } from './components/OrbitalSun';
 import { ParticleField } from './components/ParticleField';
 import { PreviewModal } from './components/PreviewModal';
 import { ResourceCard } from './components/ResourceCard';
@@ -55,6 +56,9 @@ export function App() {
   const [query, setQuery] = useState('');
 
   const [searchOpen, setSearchOpen] = useState(false);
+  const [heroSearchOpen, setHeroSearchOpen] = useState(false);
+  const heroSearchWrapRef = useRef<HTMLDivElement | null>(null);
+  const heroSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [semMenuOpen, setSemMenuOpen] = useState(false);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
 
@@ -106,6 +110,13 @@ export function App() {
       }
       if (searchWrapRef.current && !searchWrapRef.current.contains(target) && !query.trim()) {
         setSearchOpen(false);
+      }
+      if (
+        heroSearchWrapRef.current &&
+        !heroSearchWrapRef.current.contains(target) &&
+        !query.trim()
+      ) {
+        setHeroSearchOpen(false);
       }
     };
     document.addEventListener('click', handleOutside);
@@ -265,26 +276,90 @@ export function App() {
       <main id="top">
         <section className="hero-section">
           <div className="hero-container">
-            <h1 className="text-display-xl gs-hero" style={{ maxWidth: '14.5em' }}>
-              PYQ_Hub keeps every paper and handwritten note within reach.
-            </h1>
+            <div className="hero-grid">
+              <div>
+                <h1 className="text-display-xl gs-hero" style={{ maxWidth: '14.5em' }}>
+                  PYQ_Hub keeps every paper and handwritten note within reach.
+                </h1>
 
-            <p className="hero-lead gs-hero">
-              An open academic archive for SGSITS Indore. Browse and download previous year
-              question papers, handwritten notes, lab manuals, and syllabi without an account — or
-              verify your <span style={{ color: 'var(--lbl-100)' }}>@sgsits.ac.in</span> email to
-              upload and rate.
-            </p>
+                <p className="hero-lead gs-hero">
+                  An open academic archive for SGSITS Indore. Browse and download previous year
+                  question papers, handwritten notes, lab manuals, and syllabi without an account —
+                  or verify your <span style={{ color: 'var(--lbl-100)' }}>@sgsits.ac.in</span>{' '}
+                  email to upload and rate.
+                </p>
 
-            <div className="hero-cta-row gs-hero">
-              <a href="#archive" className="magnetic-btn magnetic-btn-solid">
-                <span className="magnetic-btn-label">Browse Archive [ ↓ ]</span>
-              </a>
-              <MagneticButton
-                onClick={() => (session ? setUploadModalOpen(true) : setAuthModalOpen(true))}
-              >
-                Upload PYQ / Notes
-              </MagneticButton>
+                <div className="hero-cta-row gs-hero">
+                  <a href="#archive" className="magnetic-btn magnetic-btn-solid">
+                    <span className="magnetic-btn-label">Browse Archive [ ↓ ]</span>
+                  </a>
+                  <MagneticButton
+                    onClick={() => (session ? setUploadModalOpen(true) : setAuthModalOpen(true))}
+                  >
+                    Upload PYQ / Notes
+                  </MagneticButton>
+                  <div
+                    ref={heroSearchWrapRef}
+                    className={`search-wrap ${heroSearchOpen ? 'is-open' : ''}`.trim()}
+                  >
+                    <button
+                      type="button"
+                      className="search-trigger"
+                      aria-label="Quick search archive"
+                      onClick={() => {
+                        setHeroSearchOpen(true);
+                        heroSearchInputRef.current?.focus();
+                      }}
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                      >
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5" />
+                      </svg>
+                      <span>Search</span>
+                    </button>
+                    <input
+                      ref={heroSearchInputRef}
+                      type="search"
+                      className="search-input"
+                      placeholder="CS-301, DSA, 2024..."
+                      aria-label="Quick search papers and notes"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          document.getElementById('archive')?.scrollIntoView({ behavior: 'smooth' });
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="hero-quick-bar gs-hero">
+                  <TabStrip
+                    items={['ALL', 'CSE', 'IT', 'ECE', 'EE', 'ME', 'CE'] as const}
+                    value={
+                      (['ALL', 'CSE', 'IT', 'ECE', 'EE', 'ME', 'CE'].includes(dept)
+                        ? dept
+                        : 'ALL') as 'ALL' | 'CSE' | 'IT' | 'ECE' | 'EE' | 'ME' | 'CE'
+                    }
+                    onChange={(selected) => {
+                      setDept(selected);
+                      document.getElementById('archive')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    ariaLabel="Quick department jump"
+                  />
+                </div>
+              </div>
+
+              <OrbitalSun mode={mode} />
             </div>
 
             <dl className="hero-stats gs-hero">
