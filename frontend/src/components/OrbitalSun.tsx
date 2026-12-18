@@ -14,17 +14,18 @@ interface OrbitSpec {
   tilt: number;
   size: number;
   label: string;
+  pullStrength: number;
 }
 
 const ORBIT_SPECS: OrbitSpec[] = [
-  { id: 'pyq', radius: 68, speed: 0.015, startAngle: 0.4, tilt: 0.14, size: 5.5, label: 'PYQ' },
-  { id: 'cse', radius: 102, speed: -0.011, startAngle: 2.1, tilt: -0.16, size: 6, label: 'CSE' },
-  { id: 'it', radius: 102, speed: -0.011, startAngle: 5.2, tilt: -0.16, size: 4.5, label: 'IT' },
-  { id: 'notes', radius: 140, speed: 0.0085, startAngle: 1.1, tilt: 0.12, size: 6.5, label: 'NOTES' },
-  { id: 'ece', radius: 140, speed: 0.0085, startAngle: 4.1, tilt: 0.12, size: 4.8, label: 'ECE' },
-  { id: 'lab', radius: 176, speed: -0.0065, startAngle: 3.1, tilt: -0.1, size: 5.5, label: 'LAB' },
-  { id: 'me', radius: 176, speed: -0.0065, startAngle: 0.15, tilt: -0.1, size: 4.4, label: 'ME' },
-  { id: 'ee', radius: 206, speed: 0.005, startAngle: 4.7, tilt: 0.08, size: 5, label: 'EE' },
+  { id: 'pyq', radius: 68, speed: 0.015, startAngle: 0.4, tilt: 0.16, size: 5.5, label: 'PYQ', pullStrength: 0.22 },
+  { id: 'cse', radius: 102, speed: -0.011, startAngle: 2.1, tilt: -0.22, size: 6, label: 'CSE', pullStrength: 0.3 },
+  { id: 'it', radius: 102, speed: -0.011, startAngle: 5.2, tilt: -0.22, size: 4.5, label: 'IT', pullStrength: 0.26 },
+  { id: 'notes', radius: 140, speed: 0.0085, startAngle: 1.1, tilt: 0.14, size: 6.5, label: 'NOTES', pullStrength: 0.34 },
+  { id: 'ece', radius: 140, speed: 0.0085, startAngle: 4.1, tilt: 0.14, size: 4.8, label: 'ECE', pullStrength: 0.28 },
+  { id: 'lab', radius: 176, speed: -0.0065, startAngle: 3.1, tilt: -0.12, size: 5.5, label: 'LAB', pullStrength: 0.38 },
+  { id: 'me', radius: 176, speed: -0.0065, startAngle: 0.15, tilt: -0.12, size: 4.4, label: 'ME', pullStrength: 0.32 },
+  { id: 'ee', radius: 206, speed: 0.005, startAngle: 4.7, tilt: 0.1, size: 5, label: 'EE', pullStrength: 0.42 },
 ];
 
 const RING_RADII = [68, 102, 140, 176, 206];
@@ -33,6 +34,8 @@ const CENTER = 240;
 export function OrbitalSun({ mode }: OrbitalSunProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const sunGroupRef = useRef<SVGGElement | null>(null);
+  const ringRefs = useRef<Array<SVGEllipseElement | null>>([]);
   const nodeGroupRefs = useRef<Array<SVGGElement | null>>([]);
   const trailPathRefs = useRef<Array<SVGPathElement | null>>([]);
 
@@ -57,19 +60,27 @@ export function OrbitalSun({ mode }: OrbitalSunProps) {
 
     const angles = ORBIT_SPECS.map((s) => s.startAngle);
     const trails: Array<Array<{ x: number; y: number }>> = ORBIT_SPECS.map(() => []);
-    const pointer = { x: 0, y: 0, active: false };
+    const nodePhysics = ORBIT_SPECS.map(() => ({ ox: 0, oy: 0, vx: 0, vy: 0, scale: 1 }));
+    const sunPhysics = { ox: 0, oy: 0, vx: 0, vy: 0 };
+    const pointer = { x: CENTER, y: CENTER, nx: 0, ny: 0, active: false };
     let rafId = 0;
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = svg.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-      pointer.y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      const px = ((e.clientX - rect.left) / rect.width) * 480;
+      const py = ((e.clientY - rect.top) / rect.height) * 480;
+      pointer.x = px;
+      pointer.y = py;
+      pointer.nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      pointer.ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
       pointer.active = true;
     };
 
     const onPointerLeave = () => {
-      pointer.x = 0;
-      pointer.y = 0;
+      pointer.x = CENTER;
+      pointer.y = CENTER;
+      pointer.nx = 0;
+      pointer.ny = 0;
       pointer.active = false;
     };
 
@@ -79,25 +90,70 @@ export function OrbitalSun({ mode }: OrbitalSunProps) {
     const maxTrail = 22;
 
     const step = () => {
-      const boost = pointer.active ? 1.35 : 1;
-      const pullX = pointer.active ? pointer.x * 16 : 0;
-      const pullY = pointer.active ? pointer.y * 16 : 0;
-      const systemGroup = svg.querySelector('.orbital-system-group');
-      if (systemGroup) {
-        systemGroup.setAttribute('transform', `translate(${pullX.toFixed(1)}, ${pullY.toFixed(1)})`);
+      const targetSunX = pointer.active ? pointer.nx * 14 : 0;
+      const targetSunY = pointer.active ? pointer.ny * 14 : 0;
+      sunPhysics.vx = (sunPhysics.vx + (targetSunX - sunPhysics.ox) * 0.08) * 0.78;
+      sunPhysics.vy = (sunPhysics.vy + (targetSunY - sunPhysics.oy) * 0.08) * 0.78;
+      sunPhysics.ox += sunPhysics.vx;
+      sunPhysics.oy += sunPhysics.vy;
+
+      if (sunGroupRef.current) {
+        const sunScale = pointer.active ? 1.04 : 1;
+        sunGroupRef.current.setAttribute(
+          'transform',
+          `translate(${sunPhysics.ox.toFixed(2)}, ${sunPhysics.oy.toFixed(2)}) scale(${sunScale})`
+        );
       }
+
+      RING_RADII.forEach((r, idx) => {
+        const el = ringRefs.current[idx];
+        if (!el) return;
+        const tiltY = pointer.active ? Math.max(0.74, 1 - Math.abs(pointer.ny) * 0.22) : 0.92;
+        const rot = pointer.active ? pointer.nx * (6 + idx * 1.5) : 0;
+        el.setAttribute('ry', (r * tiltY).toFixed(2));
+        el.setAttribute('transform', `rotate(${rot.toFixed(2)} ${CENTER} ${CENTER})`);
+      });
+
+      const boost = pointer.active ? 1.3 : 1;
 
       ORBIT_SPECS.forEach((spec, idx) => {
         if (!reducedMotion) {
           angles[idx] += spec.speed * boost;
         }
         const a = angles[idx];
-        const x = CENTER + Math.cos(a) * spec.radius;
-        const y = CENTER + Math.sin(a) * spec.radius * (1 - Math.abs(spec.tilt));
+        const depthTilt = pointer.active ? Math.abs(spec.tilt) + Math.abs(pointer.ny) * 0.16 : Math.abs(spec.tilt);
+        const baseX = CENTER + Math.cos(a) * spec.radius;
+        const baseY = CENTER + Math.sin(a) * spec.radius * (1 - depthTilt);
+
+        const np = nodePhysics[idx];
+        let targetOx = 0;
+        let targetOy = 0;
+        if (pointer.active) {
+          const dx = pointer.x - baseX;
+          const dy = pointer.y - baseY;
+          const dist = Math.hypot(dx, dy);
+          const pull = Math.min(26, (180 / Math.max(dist, 42)) * 11 * spec.pullStrength);
+          if (dist > 1) {
+            targetOx = (dx / dist) * pull;
+            targetOy = (dy / dist) * pull;
+          }
+        }
+
+        np.vx = (np.vx + (targetOx - np.ox) * 0.11) * 0.8;
+        np.vy = (np.vy + (targetOy - np.oy) * 0.11) * 0.8;
+        np.ox += np.vx;
+        np.oy += np.vy;
+
+        const x = baseX + np.ox;
+        const y = baseY + np.oy;
+        const zDepth = 0.88 + ((Math.sin(a) + 1) * 0.5) * 0.28;
 
         const g = nodeGroupRefs.current[idx];
         if (g) {
-          g.setAttribute('transform', `translate(${x.toFixed(2)}, ${y.toFixed(2)})`);
+          g.setAttribute(
+            'transform',
+            `translate(${x.toFixed(2)}, ${y.toFixed(2)}) scale(${zDepth.toFixed(3)})`
+          );
         }
 
         const trail = trails[idx];
@@ -158,27 +214,26 @@ export function OrbitalSun({ mode }: OrbitalSunProps) {
             <stop offset="68%" stopColor={isDark ? '#090c14' : '#f5cf93'} />
             <stop offset="100%" stopColor={isDark ? '#6b9fd4' : '#b85a2a'} />
           </radialGradient>
-
-          <linearGradient id="trail-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor={isDark ? '#6b9fd4' : '#6b2a11'} stopOpacity={0.08} />
-            <stop offset="100%" stopColor={isDark ? '#8fc0f0' : '#b85a2a'} stopOpacity={0.78} />
-          </linearGradient>
         </defs>
 
-        <g className="orbital-system-group">
-          {RING_RADII.map((r, idx) => (
-            <circle
-              key={r}
-              cx={CENTER}
-              cy={CENTER}
-              r={r}
-              fill="none"
-              stroke={isDark ? 'rgba(107, 159, 212, 0.24)' : 'rgba(107, 42, 17, 0.2)'}
-              strokeWidth="1"
-              strokeDasharray={idx % 2 === 1 ? '4 6' : undefined}
-            />
-          ))}
+        {RING_RADII.map((r, idx) => (
+          <ellipse
+            key={r}
+            ref={(el) => {
+              ringRefs.current[idx] = el;
+            }}
+            cx={CENTER}
+            cy={CENTER}
+            rx={r}
+            ry={r * 0.92}
+            fill="none"
+            stroke={isDark ? 'rgba(107, 159, 212, 0.24)' : 'rgba(107, 42, 17, 0.2)'}
+            strokeWidth="1"
+            strokeDasharray={idx % 2 === 1 ? '4 6' : undefined}
+          />
+        ))}
 
+        <g ref={sunGroupRef} style={{ transformOrigin: `${CENTER}px ${CENTER}px` }}>
           <circle cx={CENTER} cy={CENTER} r={116} fill="url(#sun-corona)" />
 
           <circle
@@ -202,49 +257,49 @@ export function OrbitalSun({ mode }: OrbitalSunProps) {
           >
             SGSITS
           </text>
-
-          {ORBIT_SPECS.map((spec, idx) => (
-            <g key={spec.id}>
-              <path
-                ref={(el) => {
-                  trailPathRefs.current[idx] = el;
-                }}
-                fill="none"
-                stroke={isDark ? '#6b9fd4' : '#9c431c'}
-                strokeOpacity="0.55"
-                strokeWidth={Math.max(2, spec.size * 0.55)}
-                strokeLinecap="round"
-              />
-              <g
-                ref={(el) => {
-                  nodeGroupRefs.current[idx] = el;
-                }}
-              >
-                <circle
-                  r={spec.size * 1.9}
-                  fill={isDark ? 'rgba(107, 159, 212, 0.2)' : 'rgba(107, 42, 17, 0.14)'}
-                />
-                <circle
-                  r={spec.size}
-                  fill={isDark ? '#e8f1fb' : '#fffdf8'}
-                  stroke={isDark ? '#6b9fd4' : '#6b2a11'}
-                  strokeWidth="1.7"
-                />
-                <text
-                  x={spec.size + 6}
-                  y={3}
-                  fontSize="9.5"
-                  fontWeight="500"
-                  letterSpacing="0.08em"
-                  fontFamily="var(--font-geist-mono)"
-                  fill={isDark ? '#c8d4e0' : '#6b2a11'}
-                >
-                  {spec.label}
-                </text>
-              </g>
-            </g>
-          ))}
         </g>
+
+        {ORBIT_SPECS.map((spec, idx) => (
+          <g key={spec.id}>
+            <path
+              ref={(el) => {
+                trailPathRefs.current[idx] = el;
+              }}
+              fill="none"
+              stroke={isDark ? '#6b9fd4' : '#9c431c'}
+              strokeOpacity="0.55"
+              strokeWidth={Math.max(2, spec.size * 0.55)}
+              strokeLinecap="round"
+            />
+            <g
+              ref={(el) => {
+                nodeGroupRefs.current[idx] = el;
+              }}
+            >
+              <circle
+                r={spec.size * 1.9}
+                fill={isDark ? 'rgba(107, 159, 212, 0.2)' : 'rgba(107, 42, 17, 0.14)'}
+              />
+              <circle
+                r={spec.size}
+                fill={isDark ? '#e8f1fb' : '#fffdf8'}
+                stroke={isDark ? '#6b9fd4' : '#6b2a11'}
+                strokeWidth="1.7"
+              />
+              <text
+                x={spec.size + 6}
+                y={3}
+                fontSize="9.5"
+                fontWeight="500"
+                letterSpacing="0.08em"
+                fontFamily="var(--font-geist-mono)"
+                fill={isDark ? '#c8d4e0' : '#6b2a11'}
+              >
+                {spec.label}
+              </text>
+            </g>
+          </g>
+        ))}
       </svg>
 
       <div className="orbital-caption text-label tabular-nums">
