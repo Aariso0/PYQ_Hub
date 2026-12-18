@@ -1,0 +1,16 @@
+# Data Adapter (`resourceService`)
+
+## Source Files
+
+- `frontend/src/types/resource.ts`: Domain enums (`DEPARTMENTS`, `RESOURCE_TYPES`, `SEMESTERS`, `ALLOWED_EXTENSIONS`, `MAX_FILE_SIZE_BYTES`) and interfaces (`ResourceItem`, `UserSession`, `UploadPayload`).
+- `frontend/src/services/appwriteClient.ts`: Reads `VITE_APPWRITE_*` env vars, sets `isAppwriteConfigured`, and initializes `Client`, `Account`, `Databases`, and `Storage`.
+- `frontend/src/services/resourceService.ts`: Implements `resourceService` for both `appwrite` and `demo` modes.
+- `frontend/src/data/sampleResources.ts`: Seeded `SAMPLE_RESOURCES` with inline `demoContent` for preview/download in demo mode.
+
+## Key Behaviors
+
+- **Mode Selection**: `resourceService.mode` is `'appwrite'` when both `VITE_APPWRITE_ENDPOINT` and `VITE_APPWRITE_PROJECT_ID` are non-empty; otherwise `'demo'`.
+- **Domain Enforcement**: `isValidSgsitsEmail` checks exact `@sgsits.ac.in` domain before calling `account.createEmailToken`.
+- **Eventual Consistency**: `verifyEmailOtp` in Appwrite mode calls `waitForSgsitsLabel` (up to 8 attempts, 450ms apart) to wait for the server-side `pyq-hub-guard` function to attach the `sgsits` label.
+- **401 Recovery**: Any `401` response from Appwrite throws `SessionExpiredError`, which `App.tsx` catches to clear local session state and re-open `AuthModal`.
+- **Demo Persistence**: Demo mode stores session under `pyq_hub_demo_session` and resources under `pyq_hub_demo_resources` in `localStorage`.

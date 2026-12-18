@@ -1,0 +1,116 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap');
+
+:root {
+  --font-geist-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-geist-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-linear: linear;
+
+  --surface-radius: 20px;
+  --reveal-x: 50vw;
+  --reveal-y: 40px;
+  --reveal-r: 150vmax;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --surface-radius: 24px;
+  }
+}
+
+@property --reveal-at {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+:root,
+[data-mode='light'] {
+  color-scheme: light;
+  --fg-100: #1a1c13;
+  --fg-90: #1a1c13;
+  --fg-80: #272a1e;
+  --fg-60: #3d422c;
+  --fg-50: #575c43;
+  --lbl-100: #6b2a11;
+  --lbl-hover: #4e1c09;
+  --lbl-70: #6b2a11;
+  --lbl-60: #7b361a;
+  --line-5: #1a1c130a;
+  --line-8: #1a1c131a;
+  --line-20: #1a1c133d;
+  --line-25: #1a1c1347;
+  --on-paper: #1a1c13;
+  --pill-ink: #faf6ee;
+  --page-bg: #faf6ee;
+  --boot-panel: #f3ecdd;
+  --nav-glass: #faf6eecc;
+  --card: #fffdf8;
+  --card-hover-bg: #f4f1ea;
+  --card-edge: #1a1c1314;
+  --card-hover-edge: #1a1c1328;
+  --card-shadow: 0 4px 12px #1a1c130f;
+  --chip: #1a1c130d;
+  --chip-hover: #1a1c131a;
+  --chip-line: transparent;
+  --chip-line-hover: #1a1c1326;
+  --diff-add: #00722a;
+  --diff-del: #b32322;
+  --accent-primary: #6b2a11;
+  --accent-tint: rgba(107, 42, 17, 0.08);
+  --particle-node: rgba(107, 42, 17, 0.42);
+  --particle-line: rgba(26, 28, 19, 0.11);
+  --particle-grid: rgba(26, 28, 19, 0.045);
+  --spine-hero: linear-gradient(to bottom, #faf6ee 0%, #f3ecdd 100%);
+  --spine-archive: linear-gradient(to bottom, #f3ecdd 0%, #ede6d4 55%, #faf6ee 100%);
+  --spine-footer: linear-gradient(to bottom, #faf6ee 0%, #f3ecdd 100%);
+  --selection-bg: rgba(107, 42, 17, 0.16);
+  --scrollbar-thumb: rgba(26, 28, 19, 0.22);
+}
+
+[data-mode='dark'] {
+  color-scheme: dark;
+  --fg-100: #ffffff;
+  --fg-90: rgba(255, 255, 255, 0.9);
+  --fg-80: rgba(255, 255, 255, 0.8);
+  --fg-60: rgba(255, 255, 255, 0.6);
+  --fg-50: rgba(255, 255, 255, 0.5);
+  --lbl-100: #6b9fd4;
+  --lbl-hover: #8fc0f0;
+  --lbl-70: rgba(255, 255, 255, 0.72);
+  --lbl-60: rgba(255, 255, 255, 0.6);
+  --line-5: rgba(255, 255, 255, 0.05);
+  --line-8: rgba(255, 255, 255, 0.09);
+  --line-20: rgba(255, 255, 255, 0.2);
+  --line-25: rgba(255, 255, 255, 0.25);
+  --on-paper: #ffffff;
+  --pill-ink: #07090f;
+  --page-bg: #07090f;
+  --boot-panel: #0d1117;
+  --nav-glass: rgba(7, 9, 15, 0.78);
+  --card: #1c2230;
+  --card-hover-bg: #141925;
+  --card-edge: rgba(255, 255, 255, 0.08);
+  --card-hover-edge: rgba(107, 159, 212, 0.35);
+  --card-shadow: none;
+  --chip: rgba(255, 255, 255, 0.07);
+  --chip-hover: rgba(255, 255, 255, 0.14);
+  --chip-line: rgba(255, 255, 255, 0.08);
+  --chip-line-hover: rgba(107, 159, 212, 0.4);
+  --diff-add: #7fd0a3;
+  --diff-del: #e08b94;
+  --accent-primary: #6b9fd4;
+  --accent-tint: rgba(107, 159, 212, 0.12);
+  --particle-node: rgba(107, 159, 212, 0.62);
+  --particle-line: rgba(107, 159, 212, 0.16);
+  --particle-grid: rgba(107, 159, 212, 0.04);
+  --spine-hero: linear-gradient(to bottom, #07090f 0%, #0d1117 100%);
+  --spine-archive: linear-gradient(to bottom, #0d1117 0%, #141920 55%, #07090f 100%);
+  --spine-footer: linear-gradient(to bottom, #07090f 0%, #0d1117 100%);
+  --selection-bg: rgba(107, 159, 212, 0.28);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.22);
+}
