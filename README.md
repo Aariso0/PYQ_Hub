@@ -1,28 +1,30 @@
 # PYQ_Hub
 
-A fast, editorial-grade archive for SGSITS previous year question papers (PYQs), handwritten notes, lab manuals, and syllabi shared by seniors and peers.
+**An open academic archive for SGSITS Indore — previous year question papers, handwritten notes, lab manuals, and syllabi.**
 
-## Core Capabilities
+[Live Site](https://aariso0.github.io/PYQ_Hub/) · [Documentation](docs/README.md) · [Architecture](docs/architecture/system-overview.md) · [License](LICENSE)
 
-- **Public Browse, Preview & Download**: Anyone can search, filter, preview, and download PDFs and documents without creating an account.
-- **Verified College Uploads & Ratings**: Users with an `@sgsits.ac.in` email can sign in via Email OTP to upload resources and cast thumbs-up / thumbs-down ratings.
-- **14-Day Inactivity Session Expiry**: Device sessions remain active for returning students and automatically reset after 14 days of inactivity.
-- **Dual-Mode Frontend**: Runs in an interactive local demo mode when hosted without Appwrite credentials, and connects seamlessly to Appwrite once `VITE_APPWRITE_*` variables are configured.
+| Light Mode | Dark Mode |
+|:---:|:---:|
+| ![PYQ_Hub home in light mode](docs/screenshots/home-light.png) | ![PYQ_Hub home in dark mode](docs/screenshots/home-dark.png) |
 
-## Project Structure
+*The home page in light and dark mode.*
 
-```text
-PYQ_Hub/
-├── .github/workflows/             # GitHub Pages deploy + backend schema provisioning
-├── backend/                       # Appwrite guard function + schema provisioning script
-├── docs/                          # Project, architecture, ADR, and agent documentation
-├── frontend/                      # Vite + React + TypeScript SPA
-├── LICENSE                        # Apache 2.0 License
-├── PLAN.md                        # Feasibility analysis and Appwrite architecture plan
-└── README.md                      # Project overview
-```
+![PYQ_Hub archive page](docs/screenshots/archive.png)
+
+*The public archive with search, filters, and resource cards.*
+
+## Highlights
+
+- **Public archive** — Search, filter by department, resource type, and semester, sort results, preview in a new tab, and download files without an account.
+- **Verified uploads & ratings** — `@sgsits.ac.in` students sign in with a 6-digit Email OTP to upload resources and cast thumbs-up / thumbs-down votes.
+- **14-day inactivity expiry** — Device sessions persist for returning students and are reset after 14 days of inactivity by a daily backend sweep.
+- **Dual-mode frontend** — Runs immediately in Local Demo Mode; switches to Appwrite Live Mode when `VITE_APPWRITE_*` variables are configured.
+- **Editorial UI & motion** — Circular theme reveal, orbital branch centerpiece, reactive particle grid, GSAP entrances, and full reduced-motion support.
 
 ## Quick Start
+
+Requires Node.js 22+ and npm.
 
 ```bash
 cd frontend
@@ -30,11 +32,34 @@ npm install
 npm run dev
 ```
 
+Demo Mode works without any configuration. For Appwrite Live Mode, copy `frontend/.env.example` to `frontend/.env` and fill in the `VITE_APPWRITE_*` values.
+
+```bash
+npm run build
+npm run preview
+```
+
+## Tech Stack
+
+React 19 · TypeScript · Vite 6 · GSAP · Appwrite Web SDK 30 · Appwrite Cloud (Auth, Databases, Storage, Functions) · GitHub Pages.  
+Verified versions are listed in [docs/architecture/technology-stack.md](docs/architecture/technology-stack.md).
+
+## Project Structure
+
+```text
+PYQ_Hub/
+├── .github/workflows/      # GitHub Pages deploy + Appwrite schema provisioning
+├── backend/                # pyq-hub-guard function + schema provisioning script
+├── docs/                   # Architecture, features, operations, ADRs, agent docs, screenshots
+├── frontend/               # Vite + React + TypeScript SPA
+├── PLAN.md                 # Architecture & implementation plan
+├── LICENSE                 # Apache License 2.0
+└── README.md
+```
+
 ## Backend
 
-The Appwrite backend lives in `backend/`: the `pyq-hub-guard` function (email-domain guard, daily inactivity sweep, vote recount) and the idempotent schema provisioning script. Provisioning, credentials, and operations are documented in [docs/operations/appwrite-backend.md](docs/operations/appwrite-backend.md).
-
-For architecture, deployment, and feature details, see [docs/README.md](docs/README.md).
+A single `pyq-hub-guard` Appwrite Function handles the `@sgsits.ac.in` domain guard (labels valid users, deletes others), the daily 14-day inactivity session sweep, and vote recounts. Schema provisioning lives in `backend/provision/setup.mjs` and runs through a manual workflow. See [docs/operations/appwrite-backend.md](docs/operations/appwrite-backend.md) and [docs/operations/github-pages-deployment.md](docs/operations/github-pages-deployment.md).
 
 ## License
 

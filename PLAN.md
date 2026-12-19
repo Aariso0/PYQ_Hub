@@ -1,43 +1,40 @@
 # PYQ_Hub — Architecture & Implementation Plan
 
+> Final implemented architecture for the live app at https://aariso0.github.io/PYQ_Hub/, verified against the repository implementation and Appwrite Cloud 2.8.1 behavior.
+
 ## 1. Feasibility Assessment (Appwrite + GitHub Pages)
 
-### What Is Directly Feasible
-- **Public browsing & downloading without sign-up**: Appwrite Databases and Storage support `Role.any()` read permissions. Unauthenticated visitors can search, filter, preview, and download PDFs/documents directly.
-- **Email OTP authentication**: Appwrite `account.createEmailToken(ID.unique(), email)` + `account.createSession(userId, secret)` provides passwordless 6-digit email OTP verification per device.
-- **Thumbs up / thumbs down ratings (signed-in only)**: A dedicated `votes` collection with a unique composite index on `(resourceId, userId)` and `Role.label('sgsits')` create permissions enforces one vote per verified student per resource.
-- **GitHub Pages static hosting**: A static SPA (Vite + React/TypeScript or vanilla ES modules) deploys cleanly to GitHub Pages with zero backend server requirements; all Appwrite calls go directly from the browser over HTTPS using the Appwrite Web SDK.
-- **60/120fps animations & circular theme reveal**:
-  - **Circular theme transition** from the theme toggle button center is natively supported via the CSS View Transitions API (`document.startViewTransition`) + `clip-path: circle(var(--reveal-at) at var(--reveal-x) var(--reveal-y))` (observed directly on `akshaydongare.com`), with a clean instant fallback for browsers without View Transitions or when `prefers-reduced-motion: reduce` is active.
-  - **Interactive particle network** (`eclubiitk.in` style) + **GSAP** scroll/entrance animations + all **10 Mystimer patterns** run smoothly on GPU-composited properties (`transform`, `opacity`, `clip-path`) and WebGL/Canvas2D.
+### What Shipped Directly
+- **Public browsing, preview & download without sign-up**: Appwrite Databases and Storage use `read("any")` permissions, so visitors can search, filter, preview, and download resources anonymously.
+- **Email OTP authentication**: `account.createEmailToken(ID.unique(), email)` + `account.createSession(userId, secret)` provides passwordless 6-digit Email OTP verification per device.
+- **Signed-in ratings**: A `votes` collection with a unique composite index on `(resourceId, userId)` and `label:sgsits` create permission allows one vote per verified student per resource.
+- **GitHub Pages static hosting**: The Vite + React + TypeScript SPA lives in `frontend/` and deploys with zero server infrastructure; all Appwrite calls go directly from the browser over HTTPS using the Appwrite Web SDK.
+- **Motion system**: Circular View Transitions theme reveal, SVG orbital branch centerpiece, Canvas2D particle network with reactive grid, GSAP entrances, and all 10 Mystimer patterns run on GPU-composited properties. `prefers-reduced-motion: reduce` disables animations and collapses transitions.
 
-### What Requires Workarounds & Known Limitations
+### Verified Workarounds & Known Limitations
 
 1. **Email Domain Restriction (`@sgsits.ac.in`)**
-   - **Constraint**: Appwrite does not have a built-in email domain allowlist on `createEmailToken`.
-   - **Workaround**: Deploy an Appwrite Function triggered by the `users.*.create` event:
-     - Check `email.split('@')[1]?.toLowerCase() === 'sgsits.ac.in'`.
-     - If valid, attach the `sgsits` label via `users.updateLabels(userId, ['sgsits'])`.
-     - If invalid, immediately delete the user via `users.delete(userId)`.
-     - Configure collection/bucket `Create` permissions to `Role.label('sgsits')` so unlabelled users cannot upload or vote even if they somehow obtain a session.
-   - **Unfixable Leak**: `createEmailToken` is a public client endpoint. A non-SGSITS actor calling the Appwrite API directly can trigger one OTP email to an arbitrary address before `users.*.create` runs and deletes the user. Appwrite's built-in rate limits are the only mitigation on the server side; the frontend also validates `@sgsits.ac.in` before calling the SDK.
-   - **Eventual Consistency Race**: Because `users.*.create` runs asynchronously, there can be a ~0.5–2s delay (or cold-start delay) between user creation and the `sgsits` label appearing. After `createSession`, the frontend must poll `account.get()` briefly (with a smooth loading indicator) until `labels.includes('sgsits')` before enabling upload/vote actions, or retry on `401/403`.
+   - **Constraint**: Appwrite has no built-in email domain allowlist on `createEmailToken`.
+   - **Implementation**: The unified `pyq-hub-guard` Function subscribes to `users.*.create`, checks for an exact `sgsits.ac.in` domain, attaches the `sgsits` label to valid users, and deletes non-college users. Collection and bucket `Create` permissions require `Role.label('sgsits')`, so client e-mail validation is only a convenience, not the trust boundary.
+   - **Unfixable leak**: `createEmailToken` is a public client endpoint; a non-SGSITS actor calling the API directly can trigger an OTP email before the event handler deletes the user. Appwrite rate limits are the only server-side mitigation.
+   - **Eventual consistency race**: The label is attached asynchronously after user creation. `verifyEmailOtp` polls `account.get()` for the `sgsits` label (up to 8 attempts, 450 ms apart) after session creation before enabling uploads and votes.
 
 2. **14-Day Inactivity Session Reset**
-   - **Constraint**: Appwrite sessions have a fixed lifetime from creation, not a sliding inactivity TTL.
-   - **Workaround**:
-     - Set the Appwrite project's session duration to **365 days** (1 year, the maximum).
-     - Appwrite maintains an `accessedAt` timestamp on each user, updated at most once every 24 hours on authenticated requests.
-     - Run the **same Appwrite Function** on a daily cron schedule (e.g. `0 2 * * *`). It paginates all users (`Query.limit(100)` + `Query.cursorAfter`), checks `accessedAt` (falling back to `registration`), and calls `users.deleteSessions(userId)` for anyone inactive for `>= 14` days.
-   - **Accuracy**: Accurate to approximately **±1 day** due to the 24-hour `accessedAt` update throttle and daily cron cadence.
-   - **Client Handling**: Any `401` (`user_unauthorized`) response from Appwrite clears the local session state and prompts the OTP verification modal.
+   - **Constraint**: Appwrite sessions do not support a sliding inactivity TTL.
+   - **Implementation**: Project session duration is set to **31536000 seconds (365 days)**. The guard function runs on Appwrite's daily `interval: 1440` schedule (cron expressions are unavailable on the current plan; precision is ±1 day). It paginates all users in batches of 100, uses `accessedAt` (falling back to `registration`), and calls `users.deleteSessions(userId)` for users inactive for 14 days or more.
+   - **Client handling**: Any `401` response throws `SessionExpiredError`, clears local session state, and re-opens the OTP modal. Demo Mode includes a `Simulate 14d Reset (401)` account-menu action.
 
 3. **Safe Vote Count Aggregation**
-   - **Constraint**: If `resources` allows `Update` for all `label:sgsits` users so clients can increment `upvotes`/`downvotes`, any verified student could overwrite another student's resource title or file ID.
-   - **Solution**: Keep `resources` `Update` restricted to `Role.user(uploaderId)` (or admins) and handle `upvotes`/`downvotes` recounting inside the Appwrite Function triggered by `databases.*.collections.votes.documents.*` (or compute counts on read if dataset is small). Using the unified Appwrite Function keeps data integrity strict without needing extra function slots.
+   - **Constraint**: Letting all `label:sgsits` users update `resources` would allow overwriting another student's title or file ID.
+   - **Implementation**: Collection permissions allow public read and `label:sgsits` create; uploaded documents carry document-level permissions for the uploader (`update` / `delete` for `Role.user(uploaderId)`). The guard function subscribes to the `databases.*` wildcard, strictly dispatches vote-shaped payloads only, and recounts `upvotes` / `downvotes` on the target resource. Concurrent votes can drift by one and self-heal on the next event.
 
-4. **Appwrite Cloud Free Tier Considerations**
-   - Appwrite Cloud Starter/Free plans cap total Functions, Storage (e.g., 2 GB), and monthly executions. Combining the `users.*.create` domain guard, daily inactivity cron, and optional vote-count sync into **one Appwrite Function** minimizes function quota usage. For large PDF archives (>2 GB), either compress/limit upload file size (e.g., 15–20 MB max per PDF) or upgrade storage.
+4. **Appwrite 2.8.1 Session Model**
+   - Client session creation returns an empty body `secret`; the credential arrives as an HttpOnly `a_session_<projectId>` cookie plus the CORS-exposed `X-Fallback-Cookies` header.
+   - `appwrite@^17` cannot authenticate under this model; the frontend uses `appwrite@^30.1.0`, which implements the browser cookie + localStorage fallback flow (see [ADR 0004](docs/adr/0004-appwrite-web-sdk-30-cookie-sessions.md)).
+
+5. **Appwrite Cloud Plan Limits**
+   - Combining the domain guard, daily inactivity sweep, and vote recount into **one** Appwrite Function (`pyq-hub-guard`) minimizes function quota usage.
+   - Storage is capped at 20 MB per file and allowed extensions are limited to `pdf, doc, docx, ppt, pptx, png, jpg, jpeg, md, txt`.
 
 ---
 
@@ -45,115 +42,101 @@
 
 ### 2.1 Auth Configuration
 - **Method**: Email OTP (`account.createEmailToken` -> `account.createSession`).
-- **Session Length**: `31536000` seconds (365 days) in Appwrite Console -> Auth -> Security.
-- **Role / Label**: `sgsits` (assigned only by the server-side Function).
+- **Session duration**: `31536000` seconds (365 days) in the Appwrite project security settings.
+- **Label**: `sgsits`, assigned only by the server-side guard function.
 
-### 2.2 Database Schema (`pyq_hub_db`)
+### 2.2 Database Schema (`pyq_hub_db`, legacy/classic database API)
 
 #### Collection: `resources`
-| Attribute | Type | Size / Constraints | Notes |
+| Attribute | Type | Constraints | Notes |
 |---|---|---|---|
-| `title` | string | 160, required | e.g., `CS-301 End Sem 2024` |
-| `subjectCode` | string | 24, required | e.g., `CS-301` |
-| `subjectName` | string | 120, required | e.g., `Data Structures & Algorithms` |
-| `department` | enum | `CSE`, `IT`, `ECE`, `EE`, `ME`, `CE`, `IP`, `EI`, `BM`, `OTHER` | Filter tab |
-| `semester` | integer | 1–8, required | Filter tab |
-| `resourceType` | enum | `PYQ`, `NOTES`, `HANDWRITTEN`, `LAB`, `SYLLABUS` | Filter badge |
-| `examYear` | integer | 2010–2030, optional | Applicable for PYQs |
+| `title` | string | 160, required | e.g. `CS-301 End Sem 2024` |
+| `subjectCode` | string | 24, required | e.g. `CS-301` |
+| `subjectName` | string | 120, required | e.g. `Data Structures & Algorithms` |
+| `department` | enum | optional; `CSE`, `IT`, `ECE`, `EE`, `ME`, `CE`, `IP`, `EI`, `BM`, `OTHER` | Required by the upload form |
+| `semester` | integer | 1–8, required | Filter |
+| `resourceType` | enum | optional; `PYQ`, `NOTES`, `HANDWRITTEN`, `LAB`, `SYLLABUS` | Required by the upload form |
+| `examYear` | integer | 2010–2030, optional | Shown for PYQs |
 | `fileId` | string | 64, required | Appwrite Storage file ID |
 | `fileName` | string | 255, required | Original filename |
 | `fileSize` | integer | required | Bytes |
-| `mimeType` | string | 120, required | `application/pdf`, etc. |
-| `uploaderId` | string | 64, required | `$id` of uploader |
-| `uploaderHandle` | string | 64, required | Derived prefix before `@sgsits.ac.in` |
-| `upvotes` | integer | default `0` | Synced by Function |
-| `downvotes` | integer | default `0` | Synced by Function |
-| `downloads` | integer | default `0` | Optional download counter |
+| `mimeType` | string | 120, required | e.g. `application/pdf` |
+| `uploaderId` | string | 64, required | Uploader `$id` |
+| `uploaderHandle` | string | 64, required | Email prefix before `@sgsits.ac.in` |
+| `upvotes` | integer | default `0` | Synced by the guard function |
+| `downvotes` | integer | default `0` | Synced by the guard function |
 
-**Indexes**:
-- Fulltext index on `title`, `subjectName`, `subjectCode` for instant search.
-- Key indexes on `department`, `semester`, `resourceType`, `upvotes`, `$createdAt`.
+**Indexes**: `fulltext_search` on `title`, `subjectName`, `subjectCode`; key indexes `idx_department`, `idx_semester`, `idx_resource_type`, `idx_upvotes`. The `idx_created` index on `$createdAt` is rejected by the API (system attributes cannot be indexed), logged as a non-fatal warning; the frontend sorts by `$createdAt` without an index.
 
-**Permissions**:
-- `Read`: `Role.any()`
-- `Create`: `Role.label('sgsits')`
-- `Update` / `Delete`: Document-level `Role.user(uploaderId)` (so only the uploader can delete their own upload via the Hold-to-Confirm action).
+**Permissions**: Collection permissions are `read("any")` + `create("label:sgsits")` with document-level security enabled. The frontend creates each document with `read(any)`, `update(user)`, and `delete(user)` for the uploader. There is no `downloads` attribute; the download counter was intentionally removed.
 
 #### Collection: `votes`
 | Attribute | Type | Constraints | Notes |
 |---|---|---|---|
 | `resourceId` | string | 64, required | Target `resources.$id` |
 | `userId` | string | 64, required | Voter `$id` |
-| `value` | integer | `-1` or `1`, required | `-1` = thumbs down, `1` = thumbs up |
+| `value` | integer | required; `-1` or `1` | `-1` = thumbs down, `1` = thumbs up |
 
-**Indexes**:
-- **Unique** composite key index on `(resourceId, userId)` — guarantees one vote per user per resource.
+**Indexes**: unique composite key `unique_vote` on `(resourceId, userId)`.
 
-**Permissions**:
-- `Read`: `Role.any()`
-- `Create`: `Role.label('sgsits')`
-- `Update` / `Delete`: Document-level `Role.user(userId)`
+**Permissions**: Collection permissions are `read("any")` + `create("label:sgsits")` with document-level security enabled. Documents carry `read(any)`, `update(user)`, and `delete(user)` for the voter.
 
 ### 2.3 Storage Bucket (`pyq_files`)
-- **Max File Size**: `20971520` (20 MB)
-- **Allowed Extensions**: `pdf`, `doc`, `docx`, `ppt`, `pptx`, `png`, `jpg`, `jpeg`, `md`, `txt`
-- **Permissions**:
-  - `Read`: `Role.any()` (anyone can download without signing in)
-  - `Create`: `Role.label('sgsits')`
-  - `Delete`: File-level `Role.user(uploaderId)`
+- **Max file size**: `20971520` bytes (20 MB).
+- **Allowed extensions**: `pdf`, `doc`, `docx`, `ppt`, `pptx`, `png`, `jpg`, `jpeg`, `md`, `txt`.
+- **Permissions**: `read("any")` for public preview/download; `create("label:sgsits")`; file-level delete permission for the uploader (`Role.user(uploaderId)`).
 
 ### 2.4 Unified Appwrite Function (`pyq-hub-guard`)
-Single Node.js/TypeScript Appwrite Function handling three triggers:
-1. **Event `users.*.create`**:
-   - Reads `req.body` user payload.
-   - Verifies `user.email.toLowerCase().endsWith('@sgsits.ac.in')` and exact domain match.
-   - Calls `users.updateLabels(user.$id, ['sgsits'])` on match; otherwise calls `users.delete(user.$id)`.
-2. **Schedule `0 2 * * *` (Daily 02:00 UTC)**:
-   - Iterates all users in batches of 100 (`Query.limit(100)`, `Query.cursorAfter`).
-   - Computes `lastActive = Date.parse(user.accessedAt || user.registration)`.
-   - If `Date.now() - lastActive >= 14 * 24 * 60 * 60 * 1000`, calls `users.deleteSessions(user.$id)`.
-3. **Event `databases.*.collections.votes.documents.*`**:
-   - Queries `votes` for `resourceId` (`value == 1` and `value == -1`, using `Query.limit(1)` to read `total` efficiently) and updates `upvotes` / `downvotes` on `resources`.
+Single Node.js 22 ESM function with zero runtime dependencies (uses global `fetch`), default-export handler, entrypoint `src/main.js`.
+
+**Triggers**
+- Events: `users.*.create` and `databases.*` (the legacy database fires document events only under the broad `databases.*` prefix).
+- Schedule: `interval: 1440` (daily, Appwrite-chosen slot) for the inactivity sweep.
+
+**Dispatch (content-based, strict)**
+1. **Vote event** (`payload.resourceId` present and `payload.value` is `1` or `-1`): counts `votes` documents for the resource with `value == 1` and `value == -1` (`limit=1`, `total=true`), then patches `upvotes` / `downvotes` on the `resources` document. A `404` for a deleted resource is logged and ignored.
+2. **User creation event** (payload carries an `email` with `@`): fetches the user; non-`@sgsits.ac.in` users are deleted; valid users receive the `sgsits` label via `PUT /users/{id}/labels`.
+3. **Unrecognized payload** (including echoed resource update events): logged and ignored.
+4. **Empty payload** (scheduled execution): paginates all users (`limit=100`, `offset`), computes `Date.parse(accessedAt || registration)`, and deletes sessions for users inactive for `>= 14` days.
+
+Top-level errors are logged via `error()` and returned as `{ ok: false, message }` JSON so event executions never crash-loop.
+
+### 2.5 Provisioning & Keys
+- **Provisioning script**: `backend/provision/setup.mjs` — idempotent, zero-dependency Node.js ESM script reading `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY` (and optional `APPWRITE_DATABASE_ID`, default `pyq_hub_db`). It creates collections, attributes, and indexes, polls attribute readiness, runs a create/delete smoke test on a fixed-ID `resources` document, and supports a read-only `--check` audit.
+- **Workflow**: `.github/workflows/provision-backend.yml` is manual (`workflow_dispatch`) only, using the `APPWRITE_PROVISION_API_KEY` repository secret. Required scopes: `collections.write`, `attributes.write`, `indexes.write`, `documents.write`; read scopes are optional for auditing and conflict pre-checks.
+- **Guard function secret**: `PYQ_GUARD_API_KEY` with `users.read`, `users.write`, `sessions.read`, `sessions.write`, `databases.read`, `databases.write`. Runtime-injected `APPWRITE_FUNCTION_API_ENDPOINT` and `APPWRITE_FUNCTION_PROJECT_ID` provide the API endpoint and project ID.
 
 ---
 
-## 3. Visual Design & Particle System
+## 3. Frontend Architecture & Design System
 
-### 3.1 Theme System (`akshaydongare.com` fidelity)
-- **Typography**: `Geist` (`--font-geist-sans`) for display & body, `Geist Mono` (`--font-geist-mono`) for uppercase tracked labels (`0.12em`–`0.15em`), `[ PYQ_Hub ]` wordmark, and metadata tags.
-- **Light Mode (`[data-mode="light"]`)**:
-  - Page background: `#FAF6EE` (warm cream)
-  - Secondary panel: `#F3ECDD`
-  - Card surface: `#FFFDF8` (hover `#F4F1EA`, shadow `0 4px 12px #1A1C130F`)
-  - Primary ink: `#1A1C13`
-  - Accent label ink: `#6B2A11` (burnt sienna)
-  - Hairline rules: `#1A1C131A`
-- **Dark Mode (`[data-mode="dark"]`)**:
-  - Page background: `#07090F` (void) -> `#0D1117` (deep)
-  - Card surface: `#1C2230` (hover `#0B0C13`)
-  - Primary ink: `#FFFFFF`
-  - Accent ink: `#6B9FD4` (slate blue)
-  - Hairline rules: `#FFFFFF14`
-- **Circular Theme Reveal**:
-  - On toggle click, capture button center `(x, y)` and max viewport corner radius `r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))`.
-  - Set `--reveal-x`, `--reveal-y`, `--reveal-r` on `<html>`, add `html.mode-switching`, and run `document.startViewTransition(() => toggleMode())`.
-  - `::view-transition-new(root)` animates `clip-path: circle(var(--reveal-at) at var(--reveal-x) var(--reveal-y))` over `600ms cubic-bezier(0.4, 0, 0.2, 1)`.
+### 3.1 Application Structure
+- **Location & build**: `frontend/` is a Vite 6 + React 19 + TypeScript 5 SPA. `vite.config.ts` sets `base: '/PYQ_Hub/'`.
+- **Routing**: Hash-based routes in `App.tsx` — `#/` (home), `#/archive/:DEPT` (archive, including `ALL`), and `#/about`.
+- **Pages**: `HomePage` (hero, orbital centerpiece, feature stats), `ArchivePage` (branch bar, resource-type tabs, search with recommendations, semester and sort origin-aware menus, resource grid or empty/skeleton states), `AboutPage`.
+- **Components**: `Navbar`, `ThemeToggle`, `MagneticButton`, `OrbitalSun`, `ParticleField`, `ResourceCard`, `TabStrip`, `AuthModal`, `UploadModal`.
+- **Data layer**: `frontend/src/services/resourceService.ts` implements a dual-mode adapter:
+  - **Local Demo Mode** (default when `VITE_APPWRITE_ENDPOINT` or `VITE_APPWRITE_PROJECT_ID` is unset): seeds sample resources, persists uploads/votes/sessions in `localStorage`, and generates local preview/download blobs.
+  - **Appwrite Live Mode** (both variables set): uses Appwrite Auth, Databases (`pyq_hub_db`), and Storage (`pyq_files`) through `appwrite@^30.1.0`.
+- **Configuration**: optional `VITE_APPWRITE_DATABASE_ID`, `VITE_APPWRITE_RESOURCES_COLLECTION_ID`, `VITE_APPWRITE_VOTES_COLLECTION_ID`, and `VITE_APPWRITE_BUCKET_ID` override code defaults (`pyq_hub_db`, `resources`, `votes`, `pyq_files`).
 
-### 3.2 Particle Network (`eclubiitk.in` + WebGL/Canvas2D + GSAP)
-- Full-bleed fixed/hero **WebGL2 / Canvas2D** background layer (`pointer-events: none`) rendering:
-  - Subtle architectural grid lines + floating circuit/knowledge nodes.
-  - Dynamic proximity edges between nearby nodes and cursor-reactive repulsion/attraction.
-  - Theme-aware palette: warm charcoal/sienna nodes on `#FAF6EE` light mode; crisp electric/slate-blue nodes on `#07090F` dark mode.
-  - Optional telemetry readout in the corner (`60 FPS · NODES 48/48`) echoing `eclubiitk.in`.
-  - Automatically pauses or reduces to static dots under `prefers-reduced-motion: reduce`.
+### 3.2 Product Behavior
+- **Public browsing**: Filter by department (`ALL`, `CSE`, `IT`, `ECE`, `EE`, `ME`, `CE`, `IP`, `EI`, `BM`, `OTHER`), resource type (`ALL`, `PYQ`, `NOTES`, `HANDWRITTEN`, `LAB`, `SYLLABUS`), and semester (`ALL`, `1–8`); search by title/subject code/subject name/department/uploader; sort by **Newest** or **Top Rated**. Clicking a resource card opens its preview in a new tab (interactive buttons keep their own actions); the eye button is the keyboard-accessible preview path.
+- **Auth & uploads**: exact `@sgsits.ac.in` check before OTP; upload form validates title, subject code/name, department, semester, resource type, optional exam year, and file extension plus 20 MB size limit; drag-and-drop or picker.
+- **Ratings & deletion**: voting toggles `1` / `-1` / no vote; owners see `Hold to Delete` (3400 ms hold) on their resources, which deletes the database document and storage file.
 
----
+### 3.3 Theme & Visual Design
+- **Typography**: `Geist` for display/body, `Geist Mono` for tracked uppercase labels (`[ PYQ_Hub ]`, badges, telemetry).
+- **Light Mode (`[data-mode="light"]`)**: page background `#FAF6EE`, secondary panel `#F3ECDD`, card `#FFFDF8` (hover `#F4F1EA`, shadow `0 4px 12px #1A1C130F`), primary ink `#1A1C13`, accent `#6B2A11`.
+- **Dark Mode (`[data-mode="dark"]`)**: page background `#07090F` / deep `#0D1117`, card `#1C2230` (hover `#141925`), ink `#FFFFFF`, accent `#6B9FD4`.
+- **Circular theme reveal**: the toggle computes `--reveal-x`, `--reveal-y`, and max corner radius `--reveal-r`, adds `html.mode-switching`, and calls `document.startViewTransition(...)` so the new root reveals via `clip-path: circle(...)` over 600 ms. Browsers without View Transitions or with reduced motion fall back to an instant switch.
+- **Orbital centerpiece (`OrbitalSun`)**: inline SVG orbital system with a theme-adaptive sun core (`SGSITS`), 5 tilted orbit rings, 8 revolving college-branch nodes (`CSE`, `IT`, `CE`, `ECE`, `IP`, `EE`, `EI`, `BM`), pointer-reactive sun/node physics, and color-themed motion trails. GSAP handles the entrance; `prefers-reduced-motion` freezes orbiting.
+- **Particle field (`ParticleField`)**: fixed Canvas2D background with 44 floating nodes (24 under 768 px), proximity lines, pointer repulsion, live FPS/node telemetry (`44/44` or `24/24`), and route-driven reactive grids: none on home, square grid on archive, 45° grid on about.
 
-## 4. Mystimer Motion Specification
-
-All UI transitions strictly obey **Mystimer**:
-- **Forbidden**: `ease`, `ease-in`, `ease-in-out`, `transition: all`, animating `width`/`height`/`top`/`left`/`margin`/`padding`.
-- **Allowed Easings**:
+### 3.4 Mystimer Motion Specification
+All UI transitions follow **Mystimer**:
+- **Forbidden**: `ease`, `ease-in`, `ease-in-out`, `transition: all`, animating layout properties such as `width`/`height`/`top`/`left`/`margin`/`padding` (except unavoidable accordion/search internals where already implemented).
+- **Allowed easings**:
   - `enter`: `cubic-bezier(0.2, 0.8, 0.2, 1)`
   - `exit`: `cubic-bezier(0.4, 0, 1, 1)`
   - `spring`: `cubic-bezier(0.34, 1.56, 0.64, 1)`
@@ -162,23 +145,24 @@ All UI transitions strictly obey **Mystimer**:
 
 | # | Mystimer Pattern | PYQ_Hub Component | Timing & Easing |
 |---|---|---|---|
-| 1 | **Toggle squash** | Dark/Light theme switch | Knob `scaleX(1.25)` mid-travel 180ms `spring`; track crossfade 150ms `standard`. |
-| 2 | **Hold to confirm** | Delete uploaded PYQ/note | Fill 400ms `linear`, drain ≤200ms `exit`. |
-| 3 | **Magnetic button** | Primary CTAs (`Upload PYQ`, `Sign In`, `Download`) | Lean 200ms `enter`, label moves `1.5×` button offset, return 250ms `spring` on `pointerleave`. |
-| 4 | **Tab pill glide** | Department / Resource Type filter bar | 260ms `spring`, trailing edge delayed 60ms, `translateX` + `scaleX` only. |
-| 5 | **Skeleton handoff** | Resource grid loading state | Shimmer 900ms `linear` loop; content fades in 200ms `enter`. |
-| 6 | **Button to progress** | PDF upload & download button | Morph out 300ms `enter`, progress fill `linear`, morph back 200ms `exit` preserving horizontal center. |
-| 7 | **Origin-aware menu** | Semester / Sort / Account dropdowns | `transform-origin` anchored to trigger; enter 250ms `enter` (`scale(0.92→1)` + opacity), exit 120ms `exit`. |
-| 8 | **Search expand** | Header/toolbar search input | 300ms `enter` expand, icon exits 120ms `exit`, input focusable immediately. |
-| 9 | **Velocity tilt** | Resource cards on scroll/pointer | `clamp(velocity * k, -12deg, 12deg)` per frame, return 250ms `spring`. Disabled under reduced motion. |
-| 10 | **Liquid heart** | Thumbs Up / Thumbs Down rating buttons | Fill 600ms `enter` via `clip-path`, slosh `±4deg` 250ms `spring`, settle 150ms `exit`. |
+| 1 | **Toggle squash** | Dark/Light theme switch | Knob squash 180 ms `spring`; track crossfade 150 ms `standard`; circular reveal 600 ms `standard`. |
+| 2 | **Hold to confirm** | Delete uploaded resource | Hold fill 3400 ms `linear`; drain 180 ms `exit`. |
+| 3 | **Magnetic button** | Primary CTAs (`Browse Archive`, `Upload`, `Sign in`, `Download`) | Pointer lean 200 ms `enter`; return 250 ms `spring`. |
+| 4 | **Tab pill glide** | Resource-type filter strip | 260 ms `spring` using `translateX` + `scaleX`. |
+| 5 | **Skeleton handoff** | Resource grid loading state | Shimmer 900 ms `linear` loop; card content fades in 200 ms `enter`. |
+| 6 | **Button to progress** | Upload & download buttons | Progress fill via `scaleX`; state handoff with Mystimer easings. |
+| 7 | **Origin-aware menu** | Semester, Sort, Account dropdowns | `transform-origin` anchored to trigger; enter 250 ms `enter`, exit 120 ms `exit`. |
+| 8 | **Search expand** | Archive search input + recommendations | Expand 300 ms `enter`; icon/menu exit 120 ms `exit`. |
+| 9 | **Velocity tilt** | Resource cards on pointer movement | `clamp(vx * 0.45, -12deg, 12deg)` per move, return 250 ms `spring`; disabled under reduced motion. |
+| 10 | **Liquid heart** | Thumbs Up / Thumbs Down vote buttons | Fill 600 ms `enter` via `clip-path`; slosh ±4° 250 ms `spring`; settled color transition 150 ms. |
 
 ---
 
-## 5. GitHub Pages Deployment & Next Steps
+## 4. GitHub Pages Deployment & Operations
 
-1. Initialize Vite + React + TypeScript (or modular static bundle) at repository root.
-2. Configure `base: '/PYQ_Hub/'` in `vite.config.ts` and use `HashRouter` (or copy `index.html` to `404.html`) for GitHub Pages SPA routing.
-3. Add GitHub Actions workflow `.github/workflows/deploy.yml` to build and deploy `dist/` to `gh-pages`.
-4. Provision Appwrite project, collections (`resources`, `votes`), bucket (`pyq_files`), and deploy `pyq-hub-guard` function.
-5. Reference `example/` for exact visual tokens, circular theme reveal, WebGL/Canvas2D particle network, GSAP integration, and all 10 Mystimer patterns.
+1. **Frontend code**: Vite + React + TypeScript lives in `frontend/`.
+2. **Routing**: `base: '/PYQ_Hub/'` plus hash routes; the deploy workflow copies `frontend/dist/index.html` to `frontend/dist/404.html`.
+3. **Workflow**: `.github/workflows/deploy.yml` runs on pushes to `main` touching `frontend/**` or the workflow, and on manual `workflow_dispatch`. It uses Node.js 22, `npm ci`, `npm run build`, and GitHub Pages Actions (`configure-pages`, `upload-pages-artifact`, `deploy-pages`) to publish `frontend/dist`.
+4. **Repository variables**: `VITE_APPWRITE_ENDPOINT`, `VITE_APPWRITE_PROJECT_ID`, and optional ID overrides are set as Actions repository variables; rebuild/redeploy after changing them. See [docs/operations/github-pages-deployment.md](docs/operations/github-pages-deployment.md).
+5. **Appwrite backend**: project, collections (`resources`, `votes`), bucket (`pyq_files`), and function (`pyq-hub-guard`) are provisioned; schema provisioning is repeatable through the manual workflow and script. See [docs/operations/appwrite-backend.md](docs/operations/appwrite-backend.md).
+6. **Visual system**: theme tokens, circular reveal, orbital centerpiece, particle field, GSAP entrances, and all 10 Mystimer patterns are implemented in `frontend/src`.
