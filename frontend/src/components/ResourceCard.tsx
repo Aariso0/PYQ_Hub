@@ -9,6 +9,7 @@ interface ResourceCardProps {
   onDownload: (item: ResourceItem, onProgress: (p: number) => void) => Promise<void>;
   onPreview: (item: ResourceItem) => void;
   onDelete: (item: ResourceItem) => Promise<void>;
+  onEdit: (item: ResourceItem) => void;
 }
 
 export function ResourceCard({
@@ -18,6 +19,7 @@ export function ResourceCard({
   onDownload,
   onPreview,
   onDelete,
+  onEdit,
 }: ResourceCardProps) {
   const cardRef = useRef<HTMLElement | null>(null);
   const lastPointerX = useRef<number | null>(null);
@@ -115,28 +117,53 @@ export function ResourceCard({
           </div>
 
           {isOwner && (
-            <button
-              type="button"
-              className={`hold-delete-btn ${holdingDelete ? 'is-holding' : ''}`.trim()}
-              onPointerDown={startHold}
-              onPointerUp={cancelHold}
-              onPointerLeave={cancelHold}
-              onPointerCancel={cancelHold}
-              onKeyDown={(e) => {
-                if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
-                  e.preventDefault();
-                  startHold();
-                }
-              }}
-              onKeyUp={cancelHold}
-              disabled={deleting}
-              aria-label={`Hold to delete ${item.title}`}
-            >
-              <span className="hold-delete-fill" aria-hidden="true" />
-              <span className="hold-delete-label">
-                {deleting ? 'Deleting…' : 'Hold to Delete'}
-              </span>
-            </button>
+            <div className="card-owner-actions">
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => onEdit(item)}
+                aria-label={`Edit ${item.title}`}
+                title="Edit"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                className={`hold-delete-btn ${holdingDelete ? 'is-holding' : ''}`.trim()}
+                onPointerDown={startHold}
+                onPointerUp={cancelHold}
+                onPointerLeave={cancelHold}
+                onPointerCancel={cancelHold}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+                    e.preventDefault();
+                    startHold();
+                  }
+                }}
+                onKeyUp={cancelHold}
+                disabled={deleting}
+                aria-label={`Hold to delete ${item.title}`}
+              >
+                <span className="hold-delete-fill" aria-hidden="true" />
+                <span className="hold-delete-label">
+                  {deleting ? 'Deleting…' : 'Hold to Delete'}
+                </span>
+              </button>
+            </div>
           )}
         </div>
 

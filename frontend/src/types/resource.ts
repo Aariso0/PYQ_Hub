@@ -89,3 +89,14 @@ export interface UploadPayload {
   examYear?: number;
   file: File;
 }
+
+export interface ResourceUpdatePayload {
+  title: string;
+  subjectCode: string;
+  subjectName: string;
+  department: Department;
+  semester: number;
+  resourceType: ResourceType;
+  examYear?: number;
+  file?: File;
+}

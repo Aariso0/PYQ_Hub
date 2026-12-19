@@ -4,6 +4,7 @@ import {
   Department,
   ResourceItem,
   ResourceType,
+  ResourceUpdatePayload,
   UploadPayload,
   UserSession,
   VoteValue,
@@ -29,6 +30,13 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+async function readDemoText(file: File): Promise<string | undefined> {
+  if (file.type.startsWith('text/') || file.name.endsWith('.md') || file.name.endsWith('.txt')) {
+    return file.text();
+  }
+  return undefined;
 }
 
 function getDemoResources(): ResourceItem[] {
@@ -227,14 +235,7 @@ export const resourceService = {
         await new Promise((resolve) => setTimeout(resolve, 110));
       }
       const localObjectUrl = URL.createObjectURL(payload.file);
-      let demoContent: string | undefined;
-      if (
-        payload.file.type.startsWith('text/') ||
-        payload.file.name.endsWith('.md') ||
-        payload.file.name.endsWith('.txt')
-      ) {
-        demoContent = await payload.file.text();
-      }
+      const demoContent = await readDemoText(payload.file);
       const newItem: ResourceItem = {
         id: `res-${Date.now()}`,
         title: payload.title.trim(),
@@ -304,6 +305,120 @@ export const resourceService = {
       );
 
       return mapDocToResource(doc, 0);
+    } catch (err) {
+      if (isUnauthorizedError(err)) {
+        throw new SessionExpiredError();
+      }
+      throw err;
+    }
+  },
+
+  async updateResource(
+    item: ResourceItem,
+    payload: ResourceUpdatePayload,
+    session: UserSession,
+    onProgress?: (progress: number) => void
+  ): Promise<ResourceItem> {
+    if (!isAppwriteConfigured) {
+      for (let p = 0.15; p <= 1; p += 0.17) {
+        onProgress?.(Math.min(1, p));
+        await new Promise((resolve) => setTimeout(resolve, 110));
+      }
+      let localObjectUrl = item.localObjectUrl;
+      let demoContent = item.demoContent;
+      let fileId = item.fileId;
+      let fileName = item.fileName;
+      let fileSize = item.fileSize;
+      let mimeType = item.mimeType;
+      if (payload.file) {
+        if (item.localObjectUrl) URL.revokeObjectURL(item.localObjectUrl);
+        localObjectUrl = URL.createObjectURL(payload.file);
+        demoContent = await readDemoText(payload.file);
+        fileId = `demo-file-${Date.now()}`;
+        fileName = payload.file.name;
+        fileSize = payload.file.size;
+        mimeType = payload.file.type || 'application/pdf';
+      }
+      const updated: ResourceItem = {
+        ...item,
+        title: payload.title.trim(),
+        subjectCode: payload.subjectCode.trim().toUpperCase(),
+        subjectName: payload.subjectName.trim(),
+        department: payload.department,
+        semester: payload.semester,
+        resourceType: payload.resourceType,
+        examYear: payload.examYear,
+        fileId,
+        fileName,
+        fileSize,
+        mimeType,
+        demoContent,
+        localObjectUrl,
+      };
+      const all = getDemoResources().map((entry) => (entry.id === item.id ? updated : entry));
+      saveDemoResources(all);
+      return updated;
+    }
+
+    try {
+      const replacement = payload.file;
+      let newFile: Models.File | null = null;
+      if (replacement) {
+        newFile = await storage.createFile({
+          bucketId: appwriteConfig.bucketId,
+          fileId: ID.unique(),
+          file: replacement,
+          permissions: [Permission.read(Role.any()), Permission.delete(Role.user(session.userId))],
+          onProgress: (progress) => {
+            if (progress.progress) {
+              onProgress?.(progress.progress / 100);
+            }
+          },
+        });
+      }
+
+      let doc: Models.DefaultDocument;
+      try {
+        doc = await databases.updateDocument(
+          appwriteConfig.databaseId,
+          appwriteConfig.resourcesCollectionId,
+          item.id,
+          {
+            title: payload.title.trim(),
+            subjectCode: payload.subjectCode.trim().toUpperCase(),
+            subjectName: payload.subjectName.trim(),
+            department: payload.department,
+            semester: payload.semester,
+            resourceType: payload.resourceType,
+            examYear: payload.examYear ?? null,
+            ...(newFile && replacement
+              ? {
+                  fileId: newFile.$id,
+                  fileName: replacement.name,
+                  fileSize: replacement.size,
+                  mimeType: replacement.type || 'application/pdf',
+                }
+              : {}),
+          }
+        );
+      } catch (err) {
+        if (newFile) {
+          try {
+            await storage.deleteFile(appwriteConfig.bucketId, newFile.$id);
+          } catch {
+          }
+        }
+        throw err;
+      }
+
+      if (newFile) {
+        try {
+          await storage.deleteFile(appwriteConfig.bucketId, item.fileId);
+        } catch {
+        }
+      }
+
+      return mapDocToResource(doc, item.userVote);
     } catch (err) {
       if (isUnauthorizedError(err)) {
         throw new SessionExpiredError();

@@ -17,7 +17,7 @@
 ## Highlights
 
 - **Public archive** — Search, filter by department, resource type, and semester, sort results, preview in a new tab, and download files without an account.
-- **Verified uploads & ratings** — `@sgsits.ac.in` students sign in with a 6-digit Email OTP to upload resources and cast thumbs-up / thumbs-down votes.
+- **Verified uploads, owner editing & ratings** — `@sgsits.ac.in` students sign in with a 6-digit Email OTP to upload resources, edit their own uploads (details or replacement file), and cast thumbs-up / thumbs-down votes.
 - **14-day inactivity expiry** — Device sessions persist for returning students and are reset after 14 days of inactivity by a daily backend sweep.
 - **Dual-mode frontend** — Runs immediately in Local Demo Mode; switches to Appwrite Live Mode when `VITE_APPWRITE_*` variables are configured.
 - **Editorial UI & motion** — Circular theme reveal, orbital branch centerpiece, reactive particle grid, GSAP entrances, and full reduced-motion support.

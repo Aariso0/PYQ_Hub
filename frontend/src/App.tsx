@@ -14,6 +14,7 @@ import {
   DEPARTMENTS,
   DepartmentFilter,
   ResourceItem,
+  ResourceUpdatePayload,
   UploadPayload,
   UserSession,
 } from './types/resource';
@@ -51,6 +52,7 @@ export function App() {
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [editingResource, setEditingResource] = useState<ResourceItem | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
 
@@ -170,6 +172,42 @@ export function App() {
     }
   };
 
+  const openUploadModal = () => {
+    setEditingResource(null);
+    setUploadModalOpen(true);
+  };
+
+  const openEditModal = (item: ResourceItem) => {
+    setEditingResource(item);
+    setUploadModalOpen(true);
+  };
+
+  const closeResourceModal = () => {
+    setUploadModalOpen(false);
+    setEditingResource(null);
+  };
+
+  const handleUpdate = async (
+    item: ResourceItem,
+    payload: ResourceUpdatePayload,
+    onProgress: (p: number) => void
+  ) => {
+    if (!session) {
+      setAuthModalOpen(true);
+      return;
+    }
+    try {
+      const updated = await resourceService.updateResource(item, payload, session, onProgress);
+      setResources((prev) => prev.map((entry) => (entry.id === item.id ? updated : entry)));
+      showToast(`Updated ${updated.subjectCode}`);
+    } catch (err) {
+      if (err instanceof SessionExpiredError) {
+        await handleSessionExpired();
+      }
+      throw err;
+    }
+  };
+
   const handleDelete = async (item: ResourceItem) => {
     try {
       await resourceService.deleteResource(item);
@@ -232,7 +270,7 @@ export function App() {
         session={session}
         adapterMode={resourceService.mode}
         onOpenAuth={() => setAuthModalOpen(true)}
-        onOpenUpload={() => setUploadModalOpen(true)}
+        onOpenUpload={openUploadModal}
         onSimulate401={() => void handleSessionExpired()}
         onSignOut={() => void handleSignOut()}
       />
@@ -246,7 +284,7 @@ export function App() {
           <HomePage
             mode={mode}
             onNavigateArchive={() => navigateArchive('ALL')}
-            onOpenUploadOrAuth={() => (session ? setUploadModalOpen(true) : setAuthModalOpen(true))}
+            onOpenUploadOrAuth={() => (session ? openUploadModal() : setAuthModalOpen(true))}
           />
         )}
 
@@ -259,11 +297,12 @@ export function App() {
             query={query}
             onQueryChange={setQuery}
             onReplaySkeleton={handleReplaySkeleton}
-            onOpenUploadOrAuth={() => (session ? setUploadModalOpen(true) : setAuthModalOpen(true))}
+            onOpenUploadOrAuth={() => (session ? openUploadModal() : setAuthModalOpen(true))}
             onVote={handleVote}
             onDownload={handleDownload}
             onPreview={handlePreview}
             onDelete={handleDelete}
+            onEdit={openEditModal}
             onResetBranch={() => navigateArchive('ALL')}
           />
         )}
@@ -297,8 +336,10 @@ export function App() {
 
       <UploadModal
         open={uploadModalOpen}
-        onClose={() => setUploadModalOpen(false)}
+        onClose={closeResourceModal}
         onSubmit={handleUpload}
+        initialResource={editingResource}
+        onSaveEdit={handleUpdate}
       />
 
       {toast && (

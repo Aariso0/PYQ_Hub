@@ -10,5 +10,5 @@
 
 | Document | Path | Description | Keywords |
 |---|---|---|---|
-| Data Adapter | modules/data-adapter.md | Dual-mode Appwrite/demo service contract, OTP label polling, `401` recovery, and storage handling. | appwrite, demo, otp, upload, votes, 401 |
+| Data Adapter | modules/data-adapter.md | Dual-mode Appwrite/demo service contract, OTP label polling, `401` recovery, storage handling, and owner edit/file replacement. | appwrite, demo, otp, upload, edit, replace, votes, 401 |
 | Appwrite Backend | modules/appwrite-backend.md | `pyq-hub-guard` dispatch internals, Appwrite 2.8.1 REST quirks (cookie sessions, `PUT` labels, fine-grained scopes), provisioning script contract, and the mandatory test-user cleanup protocol. | appwrite, function, guard, labels, votes, sweep, provision, 2.8.1 |

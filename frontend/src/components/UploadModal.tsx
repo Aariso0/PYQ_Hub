@@ -6,7 +6,9 @@ import {
   Department,
   MAX_FILE_SIZE_BYTES,
   RESOURCE_TYPES,
+  ResourceItem,
   ResourceType,
+  ResourceUpdatePayload,
   UploadPayload,
 } from '../types/resource';
 
@@ -14,12 +16,24 @@ interface UploadModalProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (payload: UploadPayload, onProgress: (p: number) => void) => Promise<void>;
+  initialResource?: ResourceItem | null;
+  onSaveEdit?: (
+    item: ResourceItem,
+    payload: ResourceUpdatePayload,
+    onProgress: (p: number) => void
+  ) => Promise<void>;
 }
 
 const DEPT_OPTIONS = DEPARTMENTS.filter((d): d is Department => d !== 'ALL');
 const TYPE_OPTIONS = RESOURCE_TYPES.filter((t): t is ResourceType => t !== 'ALL');
 
-export function UploadModal({ open, onClose, onSubmit }: UploadModalProps) {
+export function UploadModal({
+  open,
+  onClose,
+  onSubmit,
+  initialResource = null,
+  onSaveEdit,
+}: UploadModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [title, setTitle] = useState('');
   const [subjectCode, setSubjectCode] = useState('');
@@ -32,6 +46,32 @@ export function UploadModal({ open, onClose, onSubmit }: UploadModalProps) {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
+
+  const editing = Boolean(initialResource && onSaveEdit);
+
+  useEffect(() => {
+    if (!open) return;
+    if (initialResource) {
+      setTitle(initialResource.title);
+      setSubjectCode(initialResource.subjectCode);
+      setSubjectName(initialResource.subjectName);
+      setDepartment(initialResource.department);
+      setSemester(initialResource.semester);
+      setResourceType(initialResource.resourceType);
+      setExamYear(initialResource.examYear ? String(initialResource.examYear) : '');
+    } else {
+      setTitle('');
+      setSubjectCode('');
+      setSubjectName('');
+      setDepartment('CSE');
+      setSemester(3);
+      setResourceType('PYQ');
+      setExamYear('2024');
+    }
+    setFile(null);
+    setError('');
+    setProgress(null);
+  }, [open, initialResource]);
 
   useEffect(() => {
     if (!open) return;
@@ -60,30 +100,47 @@ export function UploadModal({ open, onClose, onSubmit }: UploadModalProps) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!file) {
+    if (progress !== null) return;
+    if (!initialResource && !file) {
       setError('Select a PDF, note, or document file to upload.');
       return;
     }
-    if (progress !== null) return;
 
     const parsedYear =
       resourceType === 'PYQ' && examYear.trim() ? Number(examYear.trim()) : undefined;
 
     setProgress(0.08);
     try {
-      await onSubmit(
-        {
-          title,
-          subjectCode,
-          subjectName,
-          department,
-          semester,
-          resourceType,
-          examYear: parsedYear,
-          file,
-        },
-        (p) => setProgress(p)
-      );
+      if (initialResource && onSaveEdit) {
+        await onSaveEdit(
+          initialResource,
+          {
+            title,
+            subjectCode,
+            subjectName,
+            department,
+            semester,
+            resourceType,
+            examYear: parsedYear,
+            file: file ?? undefined,
+          },
+          (p) => setProgress(p)
+        );
+      } else if (file) {
+        await onSubmit(
+          {
+            title,
+            subjectCode,
+            subjectName,
+            department,
+            semester,
+            resourceType,
+            examYear: parsedYear,
+            file,
+          },
+          (p) => setProgress(p)
+        );
+      }
       setTitle('');
       setSubjectCode('');
       setSubjectName('');
@@ -91,7 +148,13 @@ export function UploadModal({ open, onClose, onSubmit }: UploadModalProps) {
       setProgress(null);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : initialResource
+            ? 'Could not save changes. Please try again.'
+            : 'Upload failed. Please try again.'
+      );
       setProgress(null);
     }
   };
@@ -108,7 +171,7 @@ export function UploadModal({ open, onClose, onSubmit }: UploadModalProps) {
     >
       <div className="modal-panel">
         <div className="modal-header">
-          <span className="text-label">[ UPLOAD RESOURCE ]</span>
+          <span className="text-label">{editing ? '[ EDIT RESOURCE ]' : '[ UPLOAD RESOURCE ]'}</span>
           <button
             type="button"
             className="text-label modal-close-btn"
@@ -120,7 +183,7 @@ export function UploadModal({ open, onClose, onSubmit }: UploadModalProps) {
         </div>
 
         <h3 id="upload-modal-title" className="modal-title">
-          Share PYQ or Handwritten Notes
+          {editing ? 'Edit Uploaded Resource' : 'Share PYQ or Handwritten Notes'}
         </h3>
 
         <form onSubmit={(e) => void handleSubmit(e)}>
@@ -277,9 +340,14 @@ export function UploadModal({ open, onClose, onSubmit }: UploadModalProps) {
               onChange={(e) => validateAndSetFile(e.target.files?.[0] ?? null)}
             />
             <div className="dropzone-title">
-              {file ? `${file.name} (${formatBytes(file.size)})` : 'Drop file here or click to browse'}
+              {file
+                ? `${file.name} (${formatBytes(file.size)})`
+                : editing && initialResource
+                  ? `Current file: ${initialResource.fileName}`
+                  : 'Drop file here or click to browse'}
             </div>
             <div className="dropzone-hint">
+              {editing ? 'Drop a new file to replace the current upload · ' : ''}
               PDF, DOC, PPT, PNG, JPG, MD, TXT · Max 20 MB
             </div>
           </div>
@@ -301,7 +369,11 @@ export function UploadModal({ open, onClose, onSubmit }: UploadModalProps) {
                 aria-hidden="true"
               />
               <span className="progress-btn-text">
-                {progress !== null ? `Uploading ${Math.round(progress * 100)}%` : 'Upload Resource'}
+                {progress !== null
+                  ? `${editing ? 'Saving' : 'Uploading'} ${Math.round(progress * 100)}%`
+                  : editing
+                    ? 'Save Changes'
+                    : 'Upload Resource'}
               </span>
             </button>
           </div>

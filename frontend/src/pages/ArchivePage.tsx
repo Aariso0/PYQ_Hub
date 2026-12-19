@@ -27,6 +27,7 @@ interface ArchivePageProps {
   onDownload: (item: ResourceItem, onProgress?: (p: number) => void) => Promise<void>;
   onPreview: (item: ResourceItem) => void;
   onDelete: (item: ResourceItem) => Promise<void>;
+  onEdit: (item: ResourceItem) => void;
   onResetBranch: () => void;
 }
 
@@ -48,6 +49,7 @@ export function ArchivePage({
   onDownload,
   onPreview,
   onDelete,
+  onEdit,
   onResetBranch,
 }: ArchivePageProps) {
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
@@ -326,6 +328,7 @@ export function ArchivePage({
                 onDownload={onDownload}
                 onPreview={onPreview}
                 onDelete={onDelete}
+                onEdit={onEdit}
               />
             ))}
           </div>
