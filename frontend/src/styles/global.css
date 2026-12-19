@@ -825,11 +825,22 @@ button:disabled {
   margin-top: 0.28rem;
 }
 
+.card-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
 .card-meta {
   font-size: 0.76rem;
   font-family: var(--font-geist-mono);
   color: var(--fg-50);
-  margin-top: 0.6rem;
+}
+
+.meta-edit-btn {
+  width: 24px;
+  height: 24px;
 }
 
 .card-actions {

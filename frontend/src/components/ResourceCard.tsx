@@ -146,8 +146,34 @@ export function ResourceCard({
         <p className="card-subtitle">
           {item.subjectCode} · {item.subjectName}
         </p>
-        <div className="card-meta tabular-nums">
-          by {item.uploaderHandle} · {formatBytes(item.fileSize)}
+        <div className="card-meta-row">
+          <span className="card-meta tabular-nums">
+            by {item.uploaderHandle} · {formatBytes(item.fileSize)}
+          </span>
+          {isOwner && (
+            <button
+              type="button"
+              className="icon-btn meta-edit-btn"
+              onClick={() => onEdit(item)}
+              aria-label={`Edit ${item.title}`}
+              title="Edit"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </button>
+          )}
         </div>
       </div>
 
@@ -233,31 +259,6 @@ export function ResourceCard({
               <circle cx="12" cy="12" r="3" />
             </svg>
           </button>
-
-          {isOwner && (
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => onEdit(item)}
-              aria-label={`Edit ${item.title}`}
-              title="Edit"
-            >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-            </button>
-          )}
 
           <button
             type="button"
