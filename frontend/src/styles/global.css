@@ -792,18 +792,6 @@ button:disabled {
   gap: 0.4rem;
 }
 
-.card-owner-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
-}
-
-.card-owner-actions .icon-btn {
-  width: 30px;
-  height: 30px;
-}
-
 .chip-tag {
   padding: 0.25rem 0.62rem;
   border-radius: 999px;
